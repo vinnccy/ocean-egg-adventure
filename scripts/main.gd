@@ -1910,7 +1910,7 @@ func _extras() -> void:
     note_panel.add_child(note_text)
     var close := _button("TUTUP",Vector2(160,50))
     close.reparent(note_panel)
-		close.position = Vector2(150,230)
+    close.position = Vector2(150,230)
     close.pressed.connect(_close_note)
 
     bag_panel.size = Vector2(540,500)
