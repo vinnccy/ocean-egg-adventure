@@ -625,7 +625,7 @@ func _face(node: Node3D,direction: Vector3,delta: float) -> void:
         node.rotation.y = lerp_angle(node.rotation.y,atan2(-direction.x,-direction.z),minf(delta*8.0,1.0))
 
 
-func _move_villagers(delta: float) -> void:
+func _dasar_move_villagers(delta: float) -> void:
     for v in villagers:
         var node: Node3D = v.node
         # Berhenti dan menoleh kalau pemain dekat.
@@ -1592,6 +1592,7 @@ func _move_player(delta: float) -> void:
     if _off_path(player.global_position) and not _off_path(before):
         player.global_position.x = before.x
         player.global_position.z = before.z
+    _animasi_pemain()
     for k in cooldown.keys():
         cooldown[k] = maxf(0.0,cooldown[k]-delta)
     if cast_time > 0.0:
@@ -1909,7 +1910,7 @@ func _extras() -> void:
     note_panel.add_child(note_text)
     var close := _button("TUTUP",Vector2(160,50))
     close.reparent(note_panel)
-    close.position = Vector2(150,230)
+		close.position = Vector2(150,230)
     close.pressed.connect(_close_note)
 
     bag_panel.size = Vector2(540,500)
@@ -2039,7 +2040,7 @@ func _cap(parent: Node3D,pos: Vector3,radius: float,height: float,color: Color) 
     n.material_override = _mat(color)
     parent.add_child(n)
 
-func _human(parent: Node3D,shirt: Color,pants: Color) -> Array[Node3D]:
+func _kapsul(parent: Node3D,shirt: Color,pants: Color) -> Array[Node3D]:
     var skin := Color(0.86,0.64,0.44)
     _cap(parent,Vector3(0,0.08,0),0.24,0.74,shirt)
     _cap(parent,Vector3(0,0.46,0),0.08,0.22,skin)
@@ -2082,3 +2083,82 @@ func _button(label_text: String,button_size: Vector2) -> Button:
 
 func _round_button(symbol: String,color: Color,diameter: float) -> Button:
     return _modern(_dasar_round_button(symbol,color,diameter))
+
+
+# ---------- Karakter KayKit (.glb) ----------
+
+var anim_lib: AnimationLibrary
+
+func _pustaka() -> AnimationLibrary:
+    if anim_lib != null:
+        return anim_lib
+    anim_lib = AnimationLibrary.new()
+    for file in ["res://Rig_Medium_General.glb","res://Rig_Medium_MovementBasic.glb"]:
+        if not ResourceLoader.exists(file):
+            continue
+        var scene: Node = load(file).instantiate()
+        var source: AnimationPlayer = scene.find_child("AnimationPlayer",true,false)
+        for nama in source.get_animation_list():
+            var a: Animation = source.get_animation(nama)
+            if nama in ["Idle_A","Walking_A","Running_A","Jump_Idle"]:
+                a.loop_mode = Animation.LOOP_LINEAR
+            if not anim_lib.has_animation(nama):
+                anim_lib.add_animation(nama,a)
+        scene.free()
+    return anim_lib
+
+func _human(parent: Node3D,shirt: Color,pants: Color) -> Array[Node3D]:
+    var file := "res://Rogue_Hooded.glb"
+    var kaki := 0.82
+    if shirt == Color(0.18,0.42,0.85):
+        file = "res://Knight.glb"
+        kaki = 0.8
+    elif pants == Color(0.2,0.2,0.22):
+        file = "res://Mage.glb"
+        kaki = 0.92
+    if not ResourceLoader.exists(file):
+        return _kapsul(parent,shirt,pants)
+    var model: Node3D = load(file).instantiate()
+    model.position.y = -kaki
+    model.rotation.y = PI
+    model.scale = Vector3.ONE*0.68
+    parent.add_child(model)
+    var anim := AnimationPlayer.new()
+    model.add_child(anim)
+    anim.add_animation_library("",_pustaka())
+    parent.set_meta("anim",anim)
+    _mainkan(parent,"Idle_A")
+    # Anggota tubuh kosong agar kode ayunan lama tetap jalan.
+    var limbs: Array[Node3D] = []
+    for i in range(4):
+        var kosong := Node3D.new()
+        parent.add_child(kosong)
+        limbs.append(kosong)
+    return limbs
+
+func _mainkan(node: Node3D,nama: String) -> void:
+    if not node.has_meta("anim"):
+        return
+    var anim: AnimationPlayer = node.get_meta("anim")
+    if anim.has_animation(nama) and anim.assigned_animation != nama:
+        anim.play(nama,0.15)
+
+func _animasi_pemain() -> void:
+    var model: Node3D = player.get_child(1)
+    var nama := "Idle_A"
+    if cast_time > 0.0:
+        nama = "Throw" if cast_kind in ["tembak","tombak","tebas","beruntun"] else "Use_Item"
+    elif not player.is_on_floor():
+        nama = "Jump_Idle"
+    elif joystick.length() > 0.1:
+        nama = "Running_A" if running else "Walking_A"
+    _mainkan(model,nama)
+
+func _move_villagers(delta: float) -> void:
+    var lama: Array[Vector3] = []
+    for v in villagers:
+        lama.append(v.node.position)
+    _dasar_move_villagers(delta)
+    for i in range(villagers.size()):
+        var node: Node3D = villagers[i].node
+        _mainkan(node,"Walking_A" if node.position.distance_to(lama[i]) > 0.001 else "Idle_A")
