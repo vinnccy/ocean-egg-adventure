@@ -1,6 +1,6 @@
 extends Node3D
 
-# OCEAN EGG ADVENTURE 0.6.2
+# OCEAN EGG ADVENTURE 0.6.3
 # Pulau besar, gunung alami, jalur lebar dan rumput
 
 var ship: CharacterBody3D
@@ -59,7 +59,7 @@ const MOUNTAIN_CENTER = Vector3(60,0,-65)
 const MOUNTAIN_RADIUS = 65.0
 const MOUNTAIN_HEIGHT = 46.0
 const ROUTE_SEGMENTS = 96
-const ROUTE_WIDTH = 8.0
+const ROUTE_WIDTH = 12.0
 const JUMP_POWER = 8.0
 const GRAVITY = 20.0
 const DOCK_Z = 191.0
@@ -84,7 +84,7 @@ func _ready() -> void:
     _camera()
     _load_progress()
     _ui()
-    _status("Selamat datang di Ocean Egg Adventure 0.6.2!")
+    _status("Selamat datang di Ocean Egg Adventure 0.6.3!")
 
 func _physics_process(delta: float) -> void:
     if bag_open or profile_open:
@@ -212,10 +212,23 @@ func _village() -> void:
     var village := Node3D.new()
     village.name = "Desa_Nelayan"
     add_child(village)
-    _box(village,Vector3(0,0.59,35),Vector3(5,0.06,290),Color(0.65,0.50,0.28))
+    var dirt := Color(0.65,0.50,0.28)
+    _box(village,Vector3(0,0.59,35),Vector3(12,0.06,290),dirt)
+    _box(village,Vector3(-18,0.60,-5),Vector3(12,0.06,100),dirt)
+    var entrance := MOUNTAIN_CENTER+_mountain_point(MOUNTAIN_RADIUS-1.0,_trail_angle(MOUNTAIN_RADIUS-1.0))
+    var road_points: Array[Vector3] = [Vector3(-18,0.64,35),Vector3(15,0.64,35),Vector3(40,0.64,22),Vector3(60,0.64,8),entrance+Vector3.UP*0.06]
+    for i in range(road_points.size()-1):
+        _approach_road(village,road_points[i],road_points[i+1],dirt)
     for z in [-12,-28,-44]:
-        for x in [-9,9]:
+        for x in [-9,-25]:
             _house(village,Vector3(x,0.6,z),x>0)
+
+func _approach_road(parent: Node3D, a: Vector3, b: Vector3, color: Color) -> void:
+    var length := a.distance_to(b)
+    if length<0.01:
+        return
+    var road := _box(parent,(a+b)*0.5,Vector3(14,0.07,length+3.0),color)
+    road.rotation.y = atan2(b.x-a.x,b.z-a.z)
 
 func _house(parent: Node3D, p: Vector3, face_left: bool) -> void:
     var h := Node3D.new()
@@ -263,6 +276,7 @@ func _trail_distance(radius: float, angle: float) -> float:
 func _mountain_height(r: float, angle: float = 0.0) -> float:
     var t := clampf(1.0-r/MOUNTAIN_RADIUS,0.0,1.0)
     var base := 0.5+MOUNTAIN_HEIGHT*pow(t,1.3)
+    base = lerpf(0.5+MOUNTAIN_HEIGHT,base,smoothstep(7.0,12.0,r))
     var noise := sin(angle*5.0+r*0.4)*0.8+cos(angle*9.0-r*0.3)*0.45+sin(angle*13.0+r*0.7)*0.2
     var trail := 1.0-smoothstep(ROUTE_WIDTH*0.35,ROUTE_WIDTH*0.65,_trail_distance(r,angle))
     var edge := smoothstep(0.0,5.0,MOUNTAIN_RADIUS-r)
@@ -286,10 +300,10 @@ func _mountain_vertex(st: SurfaceTool, r: float, angle: float) -> void:
     st.add_vertex(_mountain_point(r,angle))
 
 func _cave_cut(p: Vector3) -> bool:
-    return absf(p.x)<4.6 and p.z>27.0 and p.y<5.6
+    return absf(p.x)<3.7 and p.z>48.0 and p.y<5.0
 
 func _mountain_triangle(st: SurfaceTool, p0: Vector3,p1: Vector3,p2: Vector3,r0: float,a0: float,r1: float,a1: float,r2: float,a2: float) -> void:
-    if _cave_cut(p0) or _cave_cut(p1) or _cave_cut(p2):
+    if _cave_cut(p0) and _cave_cut(p1) and _cave_cut(p2):
         return
     _mountain_vertex(st,r0,a0)
     _mountain_vertex(st,r1,a1)
@@ -342,7 +356,7 @@ func _mountain() -> void:
         var p := _mountain_point(r,angle)
         if _trail_distance(r,angle)<ROUTE_WIDTH*0.5+2.0 or _cave_cut(p):
             continue
-        if absf(p.x)<7.0 and p.z>27.0:
+        if absf(p.x)<10.0 and p.z>25.0:
             continue
         _tree(mountain,p,rng.randf_range(0.55,0.9))
     for i in range(75):
@@ -351,7 +365,7 @@ func _mountain() -> void:
         var p := _mountain_point(r,angle)
         if _trail_distance(r,angle)<ROUTE_WIDTH*0.5+2.0 or _cave_cut(p):
             continue
-        if absf(p.x)<7.0 and p.z>27.0:
+        if absf(p.x)<10.0 and p.z>25.0:
             continue
         var size_value := rng.randf_range(0.3,0.9)
         var stone := MeshInstance3D.new()
@@ -374,18 +388,18 @@ func _mountain() -> void:
 func _cave(parent: Node3D) -> void:
     var dark := Color(0.18,0.18,0.16)
     var stone := Color(0.35,0.35,0.30)
-    _solid(parent,Vector3(0,0.55,41),Vector3(8,0.12,26),dark)
+    _solid(parent,Vector3(0,0.55,47),Vector3(8,0.12,28),dark)
     for x in [-4.0,4.0]:
-        _solid(parent,Vector3(x,2.8,41),Vector3(0.5,4.6,26),dark)
-    _solid(parent,Vector3(0,5.1,41),Vector3(8.5,0.6,26),dark)
-    _solid(parent,Vector3(0,2.8,28),Vector3(8,4.6,0.5),dark)
+        _solid(parent,Vector3(x,2.8,47),Vector3(0.5,4.6,28),dark)
+    _solid(parent,Vector3(0,5.1,47),Vector3(8.5,0.6,28),dark)
+    _solid(parent,Vector3(0,2.8,33),Vector3(8,4.6,0.5),dark)
     for x in [-5.5,5.5]:
-        _solid(parent,Vector3(x,3.5,50),Vector3(3,7,12),stone)
-    _solid(parent,Vector3(0,6.2,50),Vector3(14,1.6,12),stone)
+        _solid(parent,Vector3(x,3.5,61),Vector3(3,7,12),stone)
+    _solid(parent,Vector3(0,6.2,61),Vector3(14,1.6,12),stone)
     for x in [-5.5,5.5]:
-        _solid(parent,Vector3(x,2.8,49),Vector3(3,4.6,2),stone)
-    _solid(parent,Vector3(0,5.5,49),Vector3(14,1.2,3),stone)
-    for z in [31,39,47]:
+        _solid(parent,Vector3(x,2.8,59),Vector3(3,4.6,2),stone)
+    _solid(parent,Vector3(0,5.5,59),Vector3(14,1.2,3),stone)
+    for z in [36,44,52]:
         var light := OmniLight3D.new()
         light.position = Vector3(0,4.3,z)
         light.light_color = Color(1.0,0.65,0.28)
@@ -439,14 +453,12 @@ func _create_grass(parent: Node3D) -> void:
         var angle := rng.randf_range(-PI,PI)
         var p := _mountain_point(r,angle)
         var d := _trail_distance(r,angle)
-        if _cave_cut(p) or (absf(p.x)<7.0 and p.z>27.0):
+        if _cave_cut(p) or (absf(p.x)<10.0 and p.z>25.0):
             continue
         # Tengah jalur bersih. Pinggir lebat, sebagian rumput kecil masuk sedikit.
         var size_value := rng.randf_range(0.22,0.65)
-        if d<ROUTE_WIDTH*0.5:
-            if d<ROUTE_WIDTH*0.5-0.7 or rng.randf()>0.20:
-                continue
-            size_value = rng.randf_range(0.08,0.18)
+        if d<ROUTE_WIDTH*0.5+0.5:
+            continue
         elif d<ROUTE_WIDTH*0.5+3.0:
             size_value = rng.randf_range(0.35,0.85)
         var yaw := rng.randf_range(0.0,TAU)
@@ -481,7 +493,7 @@ func _check_mountain_route() -> void:
             route_highest = 0
             route_checkpoint = 0
         return
-    if absf(local.x)<4.0 and local.z>27.0 and local.y<5.5:
+    if absf(local.x)<4.0 and local.z>48.0 and local.y<5.5:
         return
     var nearest := -1
     var nearest_distance := 9999.0
