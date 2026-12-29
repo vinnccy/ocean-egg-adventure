@@ -1,7 +1,7 @@
 extends Node3D
 
-# OCEAN EGG ADVENTURE 0.6.3
-# Pulau besar, desa, danau, pertanian, hutan, kota kecil dan pasar
+# OCEAN EGG ADVENTURE 0.6.4
+# Pulau besar, desa, danau, pertanian, hutan, kota dan dermaga
 
 var ship: CharacterBody3D
 var player: CharacterBody3D
@@ -90,7 +90,7 @@ func _ready() -> void:
     _camera()
     _load_progress()
     _ui()
-    _status("Selamat datang di Ocean Egg Adventure 0.6.3!")
+    _status("Selamat datang di Ocean Egg Adventure 0.6.4!")
 
 
 func _physics_process(delta: float) -> void:
@@ -239,7 +239,7 @@ func _tree(parent: Node3D, p: Vector3, scale_value: float) -> void:
 
 
 # =========================================================
-# DESA NELAYAN
+# DESA NELAYAN DAN JALAN
 # =========================================================
 
 func _village() -> void:
@@ -249,9 +249,13 @@ func _village() -> void:
 
     var dirt := Color(0.65,0.50,0.28)
 
+    # Jalan utama
     _box(village,Vector3(0,0.59,35),Vector3(12,0.06,290),dirt)
+
+    # Jalan cabang desa
     _box(village,Vector3(-18,0.60,-5),Vector3(12,0.06,100),dirt)
 
+    # Jalan menuju gunung
     var entrance := MOUNTAIN_CENTER+_mountain_point(
         MOUNTAIN_RADIUS-1.0,
         _trail_angle(MOUNTAIN_RADIUS-1.0)
@@ -268,10 +272,10 @@ func _village() -> void:
     for i in range(road_points.size()-1):
         _approach_road(village,road_points[i],road_points[i+1],dirt)
 
-    # Rumah dipindahkan menjauh dari jalan utama.
+    # Rumah di sisi jalan, jauh dari gunung
     for z in [-12,-28,-44]:
         _house(village,Vector3(-42,0.6,z),false)
-        _house(village,Vector3(24,0.6,z),true)
+        _house(village,Vector3(-58,0.6,z),false)
 
 
 func _approach_road(parent: Node3D, a: Vector3, b: Vector3, color: Color) -> void:
@@ -335,25 +339,22 @@ func _lake() -> void:
 
     _cylinder(area,center,20.0,0.12,Color(0.05,0.42,0.62))
 
-    # Pinggiran batu danau.
     for i in range(24):
         var angle := TAU*float(i)/24.0
         var p := center+Vector3(cos(angle)*22.0,0.85,sin(angle)*22.0)
         _cylinder(area,p,1.2,0.8,Color(0.40,0.39,0.32))
 
-    # Pepohonan sekitar danau.
     for i in range(14):
         var angle := TAU*float(i)/14.0
         var p := center+Vector3(cos(angle)*29.0,0.58,sin(angle)*29.0)
         _tree(area,p,0.85+float(i%3)*0.12)
 
-    # Jembatan kayu.
+    # Jembatan
     _solid(area,center+Vector3(0,0.85,27),Vector3(5,0.25,1.2),Color(0.42,0.23,0.10))
 
     for x in [-2.0,2.0]:
         _solid(area,center+Vector3(x,1.8,27),Vector3(0.2,2.0,0.2),Color(0.30,0.16,0.07))
 
-    # Dekorasi batu kecil.
     for i in range(8):
         var angle := TAU*float(i)/8.0
         var p := center+Vector3(cos(angle)*17.0,0.9,sin(angle)*17.0)
@@ -373,55 +374,25 @@ func _farm() -> void:
 
     _box(area,center,Vector3(44,0.08,34),Color(0.40,0.30,0.16))
 
-    # Barisan tanaman hias.
     for x in range(-20,21,4):
         for z in range(-13,14,4):
             var p := center+Vector3(float(x),0.5,float(z))
 
-            _box(
-                area,
-                p+Vector3(0,0.45,0),
-                Vector3(0.45,0.9,0.45),
-                Color(0.20,0.42,0.10)
-            )
+            _box(area,p+Vector3(0,0.45,0),Vector3(0.45,0.9,0.45),Color(0.20,0.42,0.10))
+            _box(area,p+Vector3(0,0.95,0),Vector3(0.9,0.25,0.9),Color(0.30,0.58,0.14))
 
-            _box(
-                area,
-                p+Vector3(0,0.95,0),
-                Vector3(0.9,0.25,0.9),
-                Color(0.30,0.58,0.14)
-            )
+    # Gudang pertanian
+    _solid(area,Vector3(-155,1.0,55),Vector3(9,0.8,8),Color(0.36,0.24,0.12))
+    _solid(area,Vector3(-155,3.4,55),Vector3(8.5,4.0,7.5),Color(0.67,0.48,0.27))
+    _box(area,Vector3(-155,5.7,55),Vector3(10,0.35,9),Color(0.38,0.16,0.09))
 
-    # Gudang pertanian.
-    _solid(
-        area,
-        Vector3(-155,1.0,55),
-        Vector3(9,0.8,8),
-        Color(0.36,0.24,0.12)
-    )
-
-    _solid(
-        area,
-        Vector3(-155,3.4,55),
-        Vector3(8.5,4.0,7.5),
-        Color(0.67,0.48,0.27)
-    )
-
-    _box(
-        area,
-        Vector3(-155,5.7,55),
-        Vector3(10,0.35,9),
-        Color(0.38,0.16,0.09)
-    )
-
-    # Pagar pertanian.
+    # Pagar pertanian
     for x in [-180,-174,-168,-162]:
         _solid(area,Vector3(x,1.1,75),Vector3(0.25,1.0,0.25),Color(0.30,0.17,0.08))
 
     for x in [-180,-174,-168]:
         _box(area,Vector3(x+3,1.1,75),Vector3(6,0.15,0.15),Color(0.42,0.25,0.12))
 
-    # Rumah petani di luar lahan tanaman.
     _house(area,Vector3(-165,0.6,25),false)
 
 
@@ -447,19 +418,11 @@ func _forest_area() -> void:
         var p := Vector3(x,0.58,z)
         _tree(area,p,rng.randf_range(0.75,1.25))
 
-    # Area kemah terbuka.
     _box(area,Vector3(145,0.63,45),Vector3(18,0.08,16),Color(0.42,0.32,0.19))
 
-    # Tenda.
-    var tent := _box(
-        area,
-        Vector3(145,2.0,45),
-        Vector3(6,3.0,6),
-        Color(0.70,0.35,0.12)
-    )
+    var tent := _box(area,Vector3(145,2.0,45),Vector3(6,3.0,6),Color(0.70,0.35,0.12))
     tent.rotation.z = 0.45
 
-    # Tempat api unggun.
     _cylinder(area,Vector3(145,0.85,36),1.0,0.25,Color(0.22,0.17,0.10))
 
     var fire := OmniLight3D.new()
@@ -469,7 +432,6 @@ func _forest_area() -> void:
     fire.omni_range = 9.0
     area.add_child(fire)
 
-    # Batu dekorasi di sekitar kemah.
     for i in range(6):
         var angle := TAU*float(i)/6.0
         var p := Vector3(145,0.85,45)+Vector3(cos(angle)*9.0,0,sin(angle)*9.0)
@@ -485,33 +447,25 @@ func _town() -> void:
     area.name = "Kota_Kecil"
     add_child(area)
 
-    # Lapangan pusat kota.
-    _box(
-        area,
-        Vector3(-80,0.63,-55),
-        Vector3(32,0.08,24),
-        Color(0.62,0.53,0.36)
-    )
+    # Lapangan pusat kota
+    _box(area,Vector3(-80,0.63,-55),Vector3(32,0.08,24),Color(0.62,0.53,0.36))
 
-    # Jalan kecil di depan bangunan.
-    _box(
-        area,
-        Vector3(-80,0.64,-36),
-        Vector3(52,0.08,5),
-        Color(0.56,0.43,0.26)
-    )
+    # Jalan kota
+    _box(area,Vector3(-80,0.64,-36),Vector3(52,0.08,5),Color(0.56,0.43,0.26))
 
-    # Rumah kota.
+    # Jalan penghubung ke pasar
+    _box(area,Vector3(-62,0.64,-57),Vector3(4,0.08,34),Color(0.56,0.43,0.26))
+
+    # Rumah kota
     _house(area,Vector3(-105,0.6,-20),false)
     _house(area,Vector3(-85,0.6,-20),false)
     _house(area,Vector3(-105,0.6,-42),false)
     _house(area,Vector3(-85,0.6,-42),false)
 
-    # Toko dan pasar berada di sisi jalan, tidak di atas jalan.
-    _shop(area,Vector3(-62,0.6,-20),"TOKO UMUM",Color(0.20,0.48,0.72))
-    _shop(area,Vector3(-62,0.6,-52),"PASAR",Color(0.65,0.35,0.15))
+    # Toko kota
+    _shop(area,Vector3(-62,0.6,-68),"TOKO UMUM",Color(0.20,0.48,0.72))
+    _shop(area,Vector3(-62,0.6,-88),"PASAR",Color(0.65,0.35,0.15))
 
-    # Lampu jalan.
     for z in [-20,-40,-60]:
         _solid(area,Vector3(-48,2.0,z),Vector3(0.25,3.0,0.25),Color(0.25,0.18,0.10))
         _box(area,Vector3(-48,3.5,z),Vector3(1.0,0.25,1.0),Color(0.95,0.75,0.35))
@@ -526,94 +480,28 @@ func _shop(parent: Node3D, p: Vector3, shop_name: String, shop_color: Color) -> 
     var wall := Color(0.78,0.69,0.52)
     var wood := Color(0.30,0.17,0.08)
 
-    # Pondasi.
-    _solid(
-        shop,
-        Vector3(0,0.35,0),
-        Vector3(10,0.7,8),
-        Color(0.42,0.40,0.35)
-    )
+    _solid(shop,Vector3(0,0.35,0),Vector3(10,0.7,8),Color(0.42,0.40,0.35))
+    _solid(shop,Vector3(0,2.75,0),Vector3(9.4,4.1,7.4),wall)
 
-    # Dinding toko.
-    _solid(
-        shop,
-        Vector3(0,2.75,0),
-        Vector3(9.4,4.1,7.4),
-        wall
-    )
-
-    # Atap.
-    var roof_left := _box(
-        shop,
-        Vector3(-2.5,5.0,0),
-        Vector3(5.8,0.3,8.5),
-        shop_color.darkened(0.2)
-    )
+    var roof_left := _box(shop,Vector3(-2.5,5.0,0),Vector3(5.8,0.3,8.5),shop_color.darkened(0.2))
     roof_left.rotation.z = 0.35
 
-    var roof_right := _box(
-        shop,
-        Vector3(2.5,5.0,0),
-        Vector3(5.8,0.3,8.5),
-        shop_color.darkened(0.2)
-    )
+    var roof_right := _box(shop,Vector3(2.5,5.0,0),Vector3(5.8,0.3,8.5),shop_color.darkened(0.2))
     roof_right.rotation.z = -0.35
 
-    # Pintu depan.
-    _box(
-        shop,
-        Vector3(0,1.8,3.76),
-        Vector3(1.5,2.8,0.15),
-        wood
-    )
+    _box(shop,Vector3(0,1.8,3.76),Vector3(1.5,2.8,0.15),wood)
 
-    # Jendela.
     for x in [-3.0,3.0]:
-        _box(
-            shop,
-            Vector3(x,2.8,3.8),
-            Vector3(1.6,1.5,0.15),
-            Color(0.25,0.65,0.78)
-        )
+        _box(shop,Vector3(x,2.8,3.8),Vector3(1.6,1.5,0.15),Color(0.25,0.65,0.78))
+        _box(shop,Vector3(x,2.8,3.9),Vector3(0.12,1.5,0.1),wood)
+        _box(shop,Vector3(x,2.8,3.9),Vector3(1.6,0.12,0.1),wood)
 
-        _box(
-            shop,
-            Vector3(x,2.8,3.9),
-            Vector3(0.12,1.5,0.1),
-            wood
-        )
+    _solid(shop,Vector3(0,4.0,4.7),Vector3(10.5,0.25,2.2),shop_color)
 
-        _box(
-            shop,
-            Vector3(x,2.8,3.9),
-            Vector3(1.6,0.12,0.1),
-            wood
-        )
-
-    # Kanopi depan.
-    _solid(
-        shop,
-        Vector3(0,4.0,4.7),
-        Vector3(10.5,0.25,2.2),
-        shop_color
-    )
-
-    # Tiang kanopi.
     for x in [-4.5,4.5]:
-        _solid(
-            shop,
-            Vector3(x,2.1,5.4),
-            Vector3(0.25,3.0,0.25),
-            wood
-        )
+        _solid(shop,Vector3(x,2.1,5.4),Vector3(0.25,3.0,0.25),wood)
 
-    # Papan nama.
-    _box(
-        shop,
-        Vector3(0,5.8,3.9),
-        Vector3(7.0,1.0,0.25),
-        shop_color.darkened(0.15)
-    )
+    _box(shop,Vector3(0,5.8,3.9),Vector3(7.0,1.0,0.25),shop_color.darkened(0.15))
 
     var sign := Label3D.new()
     sign.text = shop_name
@@ -988,67 +876,31 @@ func _mountain_route_complete() -> bool:
 
 
 # =========================================================
-# DERMAGA
+# DERMAGA DAN TOKO DERMAGA
 # =========================================================
 
 func _dock() -> void:
     var wood := Color(0.52,0.30,0.14)
     var dark_wood := Color(0.30,0.16,0.07)
 
-    # Jalan masuk dermaga.
-    _solid(
-        self,
-        Vector3(0,0.72,181),
-        Vector3(5.0,0.24,10.0),
-        wood
-    )
+    # Jalan dari pulau menuju dermaga
+    _solid(self,Vector3(0,0.72,181),Vector3(5.0,0.24,10.0),wood)
 
-    # Dek utama dermaga.
-    _solid(
-        self,
-        Vector3(0,0.82,193),
-        Vector3(6.0,0.24,15.0),
-        wood
-    )
+    # Platform dermaga utama
+    _solid(self,Vector3(0,0.82,193),Vector3(6.0,0.24,15.0),wood)
 
-    # Area kapal.
-    _solid(
-        self,
-        Vector3(7,0.82,199),
-        Vector3(15.0,0.24,13.0),
-        wood
-    )
-
-    # Tiang penyangga.
-    for z in [187,192,197,202,205]:
+    # Tiang penyangga dermaga
+    for z in [187,192,197,202]:
         for x in [-2.5,2.5]:
-            _solid(
-                self,
-                Vector3(x,-0.15,z),
-                Vector3(0.45,1.7,0.45),
-                dark_wood
-            )
+            _solid(self,Vector3(x,-0.15,z),Vector3(0.45,1.7,0.45),dark_wood)
 
-    for x in [1,5,9,13]:
-        _solid(
-            self,
-            Vector3(x,-0.15,199),
-            Vector3(0.45,1.7,0.45),
-            dark_wood
-        )
-
-    # Papan pembatas sisi dermaga.
+    # Pembatas sisi kiri
     for z in [188,193,198]:
         _box(self,Vector3(-3.0,1.25,z),Vector3(0.2,0.2,4.5),dark_wood)
 
-    # Lampu dermaga.
-    for x in [-2.5,12.5]:
-        _solid(
-            self,
-            Vector3(x,2.0,193),
-            Vector3(0.25,2.5,0.25),
-            dark_wood
-        )
+    # Lampu dermaga
+    for x in [-2.5,2.5]:
+        _solid(self,Vector3(x,2.0,193),Vector3(0.25,2.5,0.25),dark_wood)
 
         var lamp := OmniLight3D.new()
         lamp.position = Vector3(x,3.3,193)
@@ -1056,6 +908,12 @@ func _dock() -> void:
         lamp.light_energy = 0.8
         lamp.omni_range = 8.0
         add_child(lamp)
+
+    # Toko dermaga di daratan sebelah kiri
+    _shop(self,Vector3(-22,0.6,155),"TOKO DERMAGA",Color(0.18,0.48,0.68))
+
+    # Jalan dari jalan utama menuju toko dermaga
+    _box(self,Vector3(-11,0.64,160),Vector3(22,0.08,4),wood)
 
 
 # =========================================================
