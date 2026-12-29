@@ -23,32 +23,49 @@ jobs:
           version: 4.4.1
           use-dotnet: false
 
-      - name: Configure Godot Android SDK
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Configure Godot
         run: |
           mkdir -p ~/.config/godot
+
+          keytool -genkeypair -v \
+            -keystore ~/.android/debug.keystore \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -storepass android \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+
           cat > ~/.config/godot/editor_settings-4.tres <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
           EOF
-
-          echo "Android SDK: $ANDROID_HOME"
-          ls "$ANDROID_HOME"
-          ls "$ANDROID_HOME/build-tools"
-          cat ~/.config/godot/editor_settings-4.tres
 
       - name: Install Godot export templates
         run: |
           mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
+
           curl -fL https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o templates.zip
-          unzip -o templates.zip -d ~/.local/share/godot/export_templates/4.4.1.stable
-          mv ~/.local/share/godot/export_templates/4.4.1.stable/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+
+          unzip -o templates.zip -d /tmp/godot_templates
+
+          cp /tmp/godot_templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+
+          test -f ~/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk
 
       - name: Export Android APK
         run: |
-          godot --headless --path . --export-debug "Android" Ocean_Egg_Adventure.apk
+          godot --headless --verbose --path . --export-debug "Android" Ocean_Egg_Adventure.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
