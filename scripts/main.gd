@@ -1,6 +1,6 @@
 extends Node3D
 
-# OCEAN EGG ADVENTURE 0.4 + INVENTORY
+# OCEAN EGG ADVENTURE 0.5
 
 var ship: CharacterBody3D
 var player: CharacterBody3D
@@ -35,7 +35,6 @@ var camera_pitch := -0.25
 
 var zoom_distance := 6.0
 var target_zoom := 6.0
-
 var ship_speed := 0.0
 
 const MAX_SPEED := 12.0
@@ -82,6 +81,8 @@ func _process(delta: float) -> void:
     _interactions()
     ui.queue_redraw()
 
+
+# MATERIAL
 
 func _material(color: Color) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -145,7 +146,7 @@ func _cylinder(
     return node
 
 
-# LAUT
+# LAUT DAN LANGIT
 
 func _make_world() -> void:
     var env := WorldEnvironment.new()
@@ -184,7 +185,7 @@ func _make_world() -> void:
     add_child(ocean)
 
 
-# PULAU
+# PULAU DIPERBESAR
 
 func _make_island() -> void:
     var island := StaticBody3D.new()
@@ -194,7 +195,7 @@ func _make_island() -> void:
 
     _cylinder(
         island,
-        48.0,
+        80.0,
         1.0,
         Color(0.76, 0.66, 0.39)
     )
@@ -202,7 +203,7 @@ func _make_island() -> void:
     var collision := CollisionShape3D.new()
     var shape := CylinderShape3D.new()
 
-    shape.radius = 48.0
+    shape.radius = 80.0
     shape.height = 1.0
     collision.shape = shape
 
@@ -210,16 +211,17 @@ func _make_island() -> void:
 
     var grass := _cylinder(
         island,
-        41.0,
+        72.0,
         0.08,
         Color(0.22, 0.48, 0.18)
     )
 
     grass.position.y = 0.54
 
-    for i in range(24):
-        var angle := i * TAU / 24.0
-        var distance := 32.0 + (i % 3) * 4.0
+    # Pohon lebih banyak.
+    for i in range(48):
+        var angle := i * TAU / 48.0
+        var distance := 54.0 + (i % 5) * 5.0
 
         var tree := Node3D.new()
 
@@ -267,7 +269,7 @@ func _tree(parent: Node3D) -> void:
         parent.add_child(leaf)
 
 
-# DESA
+# DESA DENGAN RUMAH BARU
 
 func _make_village() -> void:
     var village := Node3D.new()
@@ -275,51 +277,213 @@ func _make_village() -> void:
     add_child(village)
 
     var locations := [
-        Vector3(-10, 0.5, -20),
-        Vector3(10, 0.5, -20),
-        Vector3(-10, 0.5, -32),
-        Vector3(10, 0.5, -32)
+        Vector3(-12, 0.58, -20),
+        Vector3(12, 0.58, -20),
+        Vector3(-12, 0.58, -36),
+        Vector3(12, 0.58, -36),
+        Vector3(-25, 0.58, -28),
+        Vector3(25, 0.58, -28)
     ]
 
-    for pos in locations:
+    for i in range(locations.size()):
         var house := Node3D.new()
-        house.position = pos
+        house.name = "Rumah_" + str(i + 1)
+        house.position = locations[i]
         village.add_child(house)
 
+        var wall_color := Color(0.78, 0.68, 0.48)
+
+        if i % 3 == 1:
+            wall_color = Color(0.72, 0.79, 0.76)
+
+        elif i % 3 == 2:
+            wall_color = Color(0.82, 0.72, 0.58)
+
+        var wood := Color(0.32, 0.16, 0.07)
+        var roof_color := Color(0.42, 0.16, 0.09)
+        var glass := Color(0.28, 0.68, 0.82)
+
+        # Fondasi.
         _box(
             house,
-            Vector3(0, 2, 0),
-            Vector3(7, 4, 6),
-            Color(0.55, 0.34, 0.17)
+            Vector3(0, 0.35, 0),
+            Vector3(8, 0.7, 7),
+            Color(0.38, 0.39, 0.40)
         )
 
+        # Dinding rumah.
         _box(
             house,
-            Vector3(0, 4.4, 0),
-            Vector3(8, 0.8, 7),
-            Color(0.28, 0.13, 0.06)
-        )
-
-        _box(
-            house,
-            Vector3(0, 1.3, 3.05),
-            Vector3(1.5, 2.6, 0.15),
-            Color(0.24, 0.12, 0.05)
+            Vector3(0, 2.6, 0),
+            Vector3(7.5, 4, 6.5),
+            wall_color
         )
 
         _collision_box(
             house,
-            Vector3(0, 2, 0),
-            Vector3(7, 4, 6)
+            Vector3(0, 2.6, 0),
+            Vector3(7.5, 4, 6.5)
         )
 
+        # Atap miring dua sisi.
+        var roof_left := _box(
+            house,
+            Vector3(-1.9, 5.2, 0),
+            Vector3(4.8, 0.35, 8),
+            roof_color
+        )
+
+        roof_left.rotation.z = -0.55
+
+        var roof_right := _box(
+            house,
+            Vector3(1.9, 5.2, 0),
+            Vector3(4.8, 0.35, 8),
+            roof_color
+        )
+
+        roof_right.rotation.z = 0.55
+
+        # Cerobong.
+        _box(
+            house,
+            Vector3(-2.4, 5.8, -1.5),
+            Vector3(0.8, 2.2, 0.8),
+            Color(0.43, 0.42, 0.40)
+        )
+
+        # Pintu.
+        _box(
+            house,
+            Vector3(0, 2.0, 3.31),
+            Vector3(1.6, 2.8, 0.15),
+            wood
+        )
+
+        # Bingkai pintu.
+        for x in [-0.9, 0.9]:
+            _box(
+                house,
+                Vector3(x, 2.0, 3.4),
+                Vector3(0.18, 3.0, 0.2),
+                Color(0.88, 0.78, 0.57)
+            )
+
+        # Pegangan pintu.
+        _box(
+            house,
+            Vector3(0.55, 2.0, 3.43),
+            Vector3(0.13, 0.13, 0.13),
+            Color(0.95, 0.75, 0.15)
+        )
+
+        # Jendela depan.
+        for x in [-2.5, 2.5]:
+            _box(
+                house,
+                Vector3(x, 2.8, 3.31),
+                Vector3(1.5, 1.5, 0.15),
+                wood
+            )
+
+            _box(
+                house,
+                Vector3(x, 2.8, 3.4),
+                Vector3(1.2, 1.2, 0.12),
+                glass
+            )
+
+            _box(
+                house,
+                Vector3(x, 2.8, 3.5),
+                Vector3(0.08, 1.2, 0.1),
+                wood
+            )
+
+            _box(
+                house,
+                Vector3(x, 2.8, 3.5),
+                Vector3(1.2, 0.08, 0.1),
+                wood
+            )
+
+        # Jendela samping.
+        for side in [-1, 1]:
+            _box(
+                house,
+                Vector3(side * 3.81, 2.8, 0),
+                Vector3(0.15, 1.5, 1.6),
+                wood
+            )
+
+            _box(
+                house,
+                Vector3(side * 3.9, 2.8, 0),
+                Vector3(0.12, 1.2, 1.3),
+                glass
+            )
+
+        # Teras.
+        _box(
+            house,
+            Vector3(0, 0.6, 4.5),
+            Vector3(7.5, 0.3, 3),
+            Color(0.58, 0.34, 0.17)
+        )
+
+        # Atap teras.
+        _box(
+            house,
+            Vector3(0, 3.7, 4.6),
+            Vector3(8, 0.25, 3.2),
+            roof_color
+        )
+
+        # Pilar teras.
+        for x in [-3.3, 3.3]:
+            _box(
+                house,
+                Vector3(x, 2.1, 5.8),
+                Vector3(0.25, 3, 0.25),
+                wood
+            )
+
+        # Tangga.
+        for step in range(3):
+            _box(
+                house,
+                Vector3(
+                    0,
+                    0.15 + step * 0.15,
+                    6.5 - step * 0.4
+                ),
+                Vector3(3, 0.3, 0.8),
+                Color(0.52, 0.51, 0.49)
+            )
+
+        _collision_box(
+            house,
+            Vector3(0, 0.5, 4.5),
+            Vector3(7.5, 0.3, 3)
+        )
+
+    # Jalan utama desa.
     _box(
         village,
         Vector3(0, 0.56, -25),
-        Vector3(4, 0.08, 25),
+        Vector3(5, 0.08, 85),
         Color(0.67, 0.52, 0.29)
     )
 
+    # Jalan samping.
+    _box(
+        village,
+        Vector3(0, 0.56, -28),
+        Vector3(55, 0.08, 4),
+        Color(0.67, 0.52, 0.29)
+    )
+
+    # Sumur.
     _box(
         village,
         Vector3(4, 1, -25),
@@ -333,6 +497,7 @@ func _make_village() -> void:
         Vector3(2.5, 1, 2.5)
     )
 
+    # Dermaga.
     _box(
         village,
         Vector3(0, 0.3, 34),
@@ -485,8 +650,6 @@ func _make_camera() -> void:
     camera.current = true
 
 
-# GERAKAN KARAKTER
-
 func _move_player(delta: float) -> void:
     var direction := Vector3(
         joystick.x,
@@ -517,8 +680,6 @@ func _move_player(delta: float) -> void:
 
         _status("Kamu jatuh ke laut! Kembali ke dermaga.")
 
-
-# GERAKAN KAPAL
 
 func _move_ship(delta: float) -> void:
     var throttle := -joystick.y
@@ -586,8 +747,6 @@ func _move_ship(delta: float) -> void:
         abs(ship_speed) * 10.0
     )
 
-
-# KAMERA
 
 func _camera_follow(delta: float) -> void:
     var target: Node3D = ship
@@ -749,7 +908,7 @@ func _touch_on_button(pos: Vector2) -> bool:
     return false
 
 
-# TAMPILAN UTAMA
+# UI UTAMA
 
 func _make_ui() -> void:
     var layer := CanvasLayer.new()
@@ -812,8 +971,6 @@ func _make_ui() -> void:
     _button_position(chest_button, 1)
 
 
-# TOMBOL MODERN
-
 func _button_position(
     b: Button,
     index: int
@@ -858,20 +1015,9 @@ func _button_position(
         0.1, 0.6, 0.8, 0.95
     )
 
-    b.add_theme_stylebox_override(
-        "normal",
-        normal
-    )
-
-    b.add_theme_stylebox_override(
-        "hover",
-        normal
-    )
-
-    b.add_theme_stylebox_override(
-        "pressed",
-        pressed
-    )
+    b.add_theme_stylebox_override("normal", normal)
+    b.add_theme_stylebox_override("hover", normal)
+    b.add_theme_stylebox_override("pressed", pressed)
 
     b.add_theme_stylebox_override(
         "focus",
@@ -1084,8 +1230,6 @@ func _reset_controls() -> void:
     camera_touches.clear()
 
 
-# NAIK TURUN KAPAL
-
 func _toggle_player() -> void:
     _reset_controls()
 
@@ -1109,8 +1253,6 @@ func _toggle_player() -> void:
 
         _status("Kamu kembali ke kapal.")
 
-
-# BUKA PETI
 
 func _open_chest() -> void:
     if chest_opened or not on_island:
