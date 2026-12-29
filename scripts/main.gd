@@ -3,23 +3,13 @@ extends Node3D
 var player: CharacterBody3D
 var ship: CharacterBody3D
 var camera: Camera3D
-var model: Node3D
 var chest: StaticBody3D
 
-var ui: Control
-var menu: Control
-var loading_label: Label
 var status_label: Label
 var interact_button: Button
 var power_button: Button
 var joystick_base: Panel
 var joystick_knob: Panel
-
-var selected_character := 0
-var initialized := false
-var game_started := false
-var in_ship := false
-var egg_owned := false
 
 var joystick := Vector2.ZERO
 var joystick_touch := -1
@@ -28,6 +18,9 @@ var camera_touch := -1
 var camera_yaw := 0.0
 var camera_pitch := -0.25
 var camera_distance := 7.0
+
+var in_ship := false
+var egg_owned := false
 var ship_speed := 0.0
 var wind_timer := 0.0
 
@@ -35,6 +28,7 @@ var nearest_object: Node3D
 var nearest_type := ""
 
 var npcs: Array[Node3D] = []
+
 var npc_names := [
 	"Kepala Desa",
 	"Nelayan",
@@ -44,62 +38,54 @@ var npc_names := [
 ]
 
 var npc_dialogs := [
-	"Selamat datang di pulau ini!",
-	"Ada banyak pulau rahasia di lautan.",
+	"Selamat datang di pulau!",
+	"Ada pulau rahasia di lautan.",
 	"Toko kapal akan segera dibuka.",
-	"Carilah telur kekuatan di gua.",
+	"Carilah telur di dalam gua.",
 	"Telur Angin tersembunyi di sini."
 ]
 
 
 func _ready() -> void:
 	_make_ui()
-	call_deferred("_initialize_world")
+	status_label.text = "Memuat karakter..."
+	call_deferred("_build_world")
 
 
-func _initialize_world() -> void:
-	loading_label.text = "Memuat karakter..."
-	await get_tree().process_frame
-
-	_load_character()
+func _build_world() -> void:
 	_make_player()
 	_make_camera()
 
-	loading_label.text = "Membuat pulau..."
+	status_label.text = "Membuat pulau..."
 	await get_tree().process_frame
 
 	_make_environment()
 
-	loading_label.text = "Membuat kapal..."
+	status_label.text = "Membuat kapal..."
 	await get_tree().process_frame
 
 	_make_ship()
 
-	loading_label.text = "Membuat desa..."
+	status_label.text = "Membuat desa..."
 	await get_tree().process_frame
 
 	_make_village()
 
-	loading_label.text = "Membuat gunung..."
+	status_label.text = "Membuat gunung..."
 	await get_tree().process_frame
 
 	_make_mountain()
 
-	loading_label.text = "Membuat gua..."
+	status_label.text = "Membuat gua..."
 	await get_tree().process_frame
 
 	_make_cave()
 
-	initialized = true
-	loading_label.text = "Pilih karaktermu"
+	status_label.text = "Jelajahi pulau dan cari Telur Angin!"
 
 
 func _process(delta: float) -> void:
-	if not initialized:
-		return
-
-	if not game_started:
-		_preview(delta)
+	if player == null or ship == null or camera == null:
 		return
 
 	if in_ship:
@@ -109,13 +95,13 @@ func _process(delta: float) -> void:
 
 	_update_camera(delta)
 	_check_interaction()
-	_update_power(delta)
+	_update_wind(delta)
 
 
 func _material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	return material
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	return mat
 
 
 func _box(
@@ -145,6 +131,8 @@ func _sphere(
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
+	mesh.radial_segments = 12
+	mesh.rings = 6
 
 	var obj := MeshInstance3D.new()
 	obj.mesh = mesh
@@ -194,6 +182,7 @@ func _solid_cylinder(
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
+	mesh.radial_segments = 24
 
 	var visual := MeshInstance3D.new()
 	visual.mesh = mesh
@@ -221,32 +210,31 @@ func _capsule(body: CharacterBody3D) -> void:
 	body.add_child(collision)
 
 
-# =========================
 # KARAKTER
-# =========================
 
-func _character(kind: int) -> Node3D:
+func _make_player() -> void:
+	player = CharacterBody3D.new()
+	player.position = Vector3(0, 1.3, 35)
+	add_child(player)
+
+	_capsule(player)
+
+	var model := _character()
+	model.position.y = -0.7
+	player.add_child(model)
+
+
+func _character() -> Node3D:
 	var root := Node3D.new()
 
 	var skin := Color("e3aa78")
-	var hair := Color("33251e")
-	var clothes := Color("357ac7")
-
-	if kind == 1:
-		clothes = Color("ad5896")
-
-		_box(
-			root,
-			Vector3(0.8, 0.8, 0.4),
-			Vector3(0, 1.6, 0.12),
-			hair
-		)
+	var shirt := Color("357ac7")
 
 	_box(
 		root,
 		Vector3(0.7, 0.85, 0.4),
 		Vector3(0, 0.9, 0),
-		clothes
+		shirt
 	)
 
 	_sphere(
@@ -260,13 +248,13 @@ func _character(kind: int) -> Node3D:
 		root,
 		0.37,
 		Vector3(0, 1.83, 0),
-		hair
+		Color("33251e")
 	)
 
 	_sphere(
 		root,
 		0.34,
-		Vector3(0, 1.59, -0.02),
+		Vector3(0, 1.59, -0.05),
 		skin
 	)
 
@@ -302,29 +290,7 @@ func _character(kind: int) -> Node3D:
 	return root
 
 
-func _make_player() -> void:
-	player = CharacterBody3D.new()
-	player.position = Vector3(0, 1.3, 35)
-	add_child(player)
-
-	_capsule(player)
-	_change_character(selected_character)
-
-
-func _change_character(kind: int) -> void:
-	selected_character = kind
-
-	if is_instance_valid(model):
-		model.queue_free()
-
-	model = _character(kind)
-	model.position.y = -0.7
-	player.add_child(model)
-
-
-# =========================
 # PULAU
-# =========================
 
 func _make_environment() -> void:
 	var env := Environment.new()
@@ -340,8 +306,7 @@ func _make_environment() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -30, 0)
-	sun.light_energy = 1.4
-	sun.shadow_enabled = true
+	sun.light_energy = 1.3
 	add_child(sun)
 
 	_box(
@@ -367,9 +332,9 @@ func _make_environment() -> void:
 		Color("4d9b45")
 	)
 
-	for i in range(24):
-		var angle := float(i) * TAU / 24.0
-		var radius := 48.0 + sin(float(i) * 2.7) * 4.0
+	for i in range(20):
+		var angle := float(i) * TAU / 20.0
+		var radius := 47.0 + sin(float(i) * 2.7) * 4.0
 
 		_make_tree(
 			Vector3(
@@ -422,9 +387,7 @@ func _make_tree(pos: Vector3) -> void:
 	)
 
 
-# =========================
 # KAPAL
-# =========================
 
 func _make_ship() -> void:
 	ship = CharacterBody3D.new()
@@ -471,25 +434,21 @@ func _make_ship() -> void:
 func _move_ship(delta: float) -> void:
 	ship_speed = move_toward(
 		ship_speed,
-		-joystick.y * 12.0,
-		delta * 8.0
+		-joystick.y * 12,
+		delta * 8
 	)
 
 	if abs(ship_speed) > 0.2:
-		ship.rotation.y -= (
-			joystick.x * delta * 1.8 * sign(ship_speed)
-		)
+		ship.rotation.y -= joystick.x * delta * 1.8 * sign(ship_speed)
 
 	ship.velocity = -ship.global_basis.z * ship_speed
 	ship.move_and_slide()
 
 	if ship.get_slide_collision_count() > 0:
-		ship_speed = 0.0
+		ship_speed = 0
 
 
-# =========================
-# DESA DAN NPC
-# =========================
+# DESA
 
 func _make_village() -> void:
 	var locations := [
@@ -517,7 +476,7 @@ func _make_village() -> void:
 
 		_capsule(npc)
 
-		var npc_model := _character(i % 2)
+		var npc_model := _character()
 		npc_model.position.y = -0.7
 		npc.add_child(npc_model)
 
@@ -569,22 +528,13 @@ func _make_house(pos: Vector3) -> void:
 
 	_solid_box(
 		house,
-		Vector3(6.5, 0.4, 3.8),
-		Vector3(0, 4.1, -1.3),
-		roof
-	)
-
-	_solid_box(
-		house,
-		Vector3(6.5, 0.4, 3.8),
-		Vector3(0, 4.1, 1.3),
+		Vector3(6.5, 0.4, 6),
+		Vector3(0, 4.1, 0),
 		roof
 	)
 
 
-# =========================
-# GUNUNG DAN GUA
-# =========================
+# GUNUNG
 
 func _make_mountain() -> void:
 	var mountain := Node3D.new()
@@ -602,19 +552,6 @@ func _make_mountain() -> void:
 	visual.material_override = _material(Color("737b72"))
 	mountain.add_child(visual)
 
-	# Bentuk tabrakan bertingkat, bukan tabung penuh.
-	for i in range(8):
-		var height := float(i) * 2.0
-		var radius := 24.0 - float(i) * 2.5
-
-		_solid_cylinder(
-			mountain,
-			radius,
-			2.0,
-			Vector3(0, height + 1.0, 0),
-			Color("737b72")
-		)
-
 	for i in range(10):
 		_solid_box(
 			self,
@@ -627,6 +564,8 @@ func _make_mountain() -> void:
 			Color("8b8974")
 		)
 
+
+# GUA
 
 func _make_cave() -> void:
 	var cave := Node3D.new()
@@ -678,25 +617,15 @@ func _make_cave() -> void:
 	)
 
 
-# =========================
 # KAMERA
-# =========================
 
 func _make_camera() -> void:
 	camera = Camera3D.new()
 	camera.position = player.position + Vector3(3, 3, 7)
 	add_child(camera)
+
 	camera.current = true
 	camera.look_at(player.global_position + Vector3.UP)
-
-
-func _preview(delta: float) -> void:
-	var focus := player.global_position + Vector3.UP
-
-	camera.global_position = player.global_position + Vector3(3, 3, 7)
-	camera.look_at(focus)
-
-	player.rotation.y += delta * 0.6
 
 
 func _update_camera(delta: float) -> void:
@@ -713,11 +642,7 @@ func _update_camera(delta: float) -> void:
 
 	var desired := focus + offset
 
-	var query := PhysicsRayQueryParameters3D.create(
-		focus,
-		desired
-	)
-
+	var query := PhysicsRayQueryParameters3D.create(focus, desired)
 	query.collision_mask = 2
 	query.exclude = [player.get_rid(), ship.get_rid()]
 
@@ -734,9 +659,7 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(focus)
 
 
-# =========================
 # GERAK PEMAIN
-# =========================
 
 func _move_player(delta: float) -> void:
 	var input := Vector3(joystick.x, 0, joystick.y)
@@ -778,9 +701,7 @@ func _move_player(delta: float) -> void:
 		player.velocity = Vector3.ZERO
 
 
-# =========================
 # INTERAKSI
-# =========================
 
 func _check_interaction() -> void:
 	nearest_object = null
@@ -847,9 +768,7 @@ func _interact() -> void:
 				)
 
 
-# =========================
 # KEKUATAN ANGIN
-# =========================
 
 func _use_power() -> void:
 	if egg_owned:
@@ -857,7 +776,7 @@ func _use_power() -> void:
 		status_label.text = "Kekuatan Angin aktif!"
 
 
-func _update_power(delta: float) -> void:
+func _update_wind(delta: float) -> void:
 	if wind_timer <= 0:
 		return
 
@@ -893,24 +812,22 @@ func _update_power(delta: float) -> void:
 	tween.tween_callback(particle.queue_free)
 
 
-# =========================
-# TAMPILAN DAN MENU
-# =========================
+# ANTARMUKA
 
 func _make_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 
-	ui = Control.new()
+	var ui := Control.new()
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.visible = false
 	layer.add_child(ui)
 
 	status_label = Label.new()
 	status_label.position = Vector2(20, 20)
 	status_label.size = Vector2(850, 100)
-	status_label.add_theme_font_size_override("font_size", 22)
+	status_label.text = "Memuat game..."
+	status_label.add_theme_font_size_override("font_size", 24)
 	ui.add_child(status_label)
 
 	joystick_base = Panel.new()
@@ -940,94 +857,11 @@ func _make_ui() -> void:
 	power_button.pressed.connect(_use_power)
 	ui.add_child(power_button)
 
-	menu = Control.new()
-	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
-	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(menu)
 
-	var panel := Panel.new()
-	panel.position = Vector2(390, 420)
-	panel.size = Vector2(500, 220)
-	menu.add_child(panel)
-
-	loading_label = Label.new()
-	loading_label.position = Vector2(30, 15)
-	loading_label.size = Vector2(450, 35)
-	loading_label.text = "Memuat game..."
-	panel.add_child(loading_label)
-
-	var male := Button.new()
-	male.text = "Cowok"
-	male.position = Vector2(35, 65)
-	male.size = Vector2(200, 55)
-	male.pressed.connect(_select_male)
-	panel.add_child(male)
-
-	var female := Button.new()
-	female.text = "Cewek"
-	female.position = Vector2(265, 65)
-	female.size = Vector2(200, 55)
-	female.pressed.connect(_select_female)
-	panel.add_child(female)
-
-	var start := Button.new()
-	start.text = "Mulai Petualangan"
-	start.position = Vector2(120, 140)
-	start.size = Vector2(260, 55)
-	start.pressed.connect(_start_game)
-	panel.add_child(start)
-
-
-func _select_male() -> void:
-	if initialized:
-		_change_character(0)
-
-
-func _select_female() -> void:
-	if initialized:
-		_change_character(1)
-
-
-func _start_game() -> void:
-	if not initialized:
-		return
-
-	game_started = true
-	menu.visible = false
-	ui.visible = true
-	player.rotation.y = 0
-	camera_yaw = 0
-
-	_save_character()
-
-	status_label.text = "Jelajahi pulau dan cari Telur Angin!"
-
-
-# =========================
-# PENYIMPANAN
-# =========================
-
-func _save_character() -> void:
-	var config := ConfigFile.new()
-	config.set_value("player", "character", selected_character)
-	config.save("user://save.cfg")
-
-
-func _load_character() -> void:
-	var config := ConfigFile.new()
-
-	if config.load("user://save.cfg") == OK:
-		selected_character = int(
-			config.get_value("player", "character", 0)
-		)
-
-
-# =========================
 # KONTROL SENTUH
-# =========================
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not game_started:
+	if player == null:
 		return
 
 	if event is InputEventScreenTouch:
