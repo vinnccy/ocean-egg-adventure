@@ -1,6 +1,6 @@
 extends Node3D
 
-# OCEAN EGG ADVENTURE 0.5.8
+# OCEAN EGG ADVENTURE 0.5.9
 # Dasar: 0.5.7 - pulau dan gunung diperbesar
 
 var ship: CharacterBody3D
@@ -26,6 +26,7 @@ var bag_open = false
 var running = false
 var egg_count = 0
 var jump_requested = false
+var jump_buffer = 0.0
 
 var left_arm: Node3D
 var right_arm: Node3D
@@ -64,7 +65,7 @@ func _ready() -> void:
     _chest()
     _camera()
     _ui()
-    _status("Selamat datang di Ocean Egg Adventure 0.5.8!")
+    _status("Selamat datang di Ocean Egg Adventure 0.5.9!")
 
 func _physics_process(delta: float) -> void:
     if bag_open:
@@ -192,11 +193,9 @@ func _village() -> void:
     village.name = "Desa_Nelayan"
     add_child(village)
     var road = Color(0.65, 0.50, 0.28)
-    _box(village, Vector3(0, 0.59, -10), Vector3(5, 0.06, 110), road)
+    _box(village, Vector3(0, 0.59, -22), Vector3(5, 0.06, 100), road)
     for z in [-12, -28, -44]:
-        _box(village, Vector3(0, 0.59, z), Vector3(55, 0.06, 4), road)
-    for z in [-12, -28, -44]:
-        for x in [-9, 9, -21, 21]:
+        for x in [-9, 9]:
             _house(village, Vector3(x, 0.6, z), x > 0)
 
 func _house(parent: Node3D, p: Vector3, face_left: bool) -> void:
@@ -204,7 +203,9 @@ func _house(parent: Node3D, p: Vector3, face_left: bool) -> void:
     h.name = "Rumah"
     h.position = p
     if face_left:
-        h.rotation.y = PI
+        h.rotation.y = -PI / 2.0
+    else:
+        h.rotation.y = PI / 2.0
     parent.add_child(h)
     var wall = Color(0.79, 0.69, 0.49)
     var wood = Color(0.32, 0.17, 0.08)
@@ -362,6 +363,12 @@ func _cave(parent: Node3D) -> void:
         _solid(parent, Vector3(x, 2.8, 41), Vector3(0.5, 4.6, 26), dark)
     _solid(parent, Vector3(0, 5.1, 41), Vector3(8.5, 0.6, 26), dark)
     _solid(parent, Vector3(0, 2.8, 28), Vector3(8, 4.6, 0.5), dark)
+    # Penutup celah: menyambungkan dinding lorong ke tebing.
+    # Bagian tengah tetap kosong agar pemain bisa masuk.
+    for x in [-5.5, 5.5]:
+        _solid(parent, Vector3(x, 3.5, 50), Vector3(3.0, 7.0, 12.0), stone)
+    # Menutup celah di atas atap dan menyatu dengan kedua sisi.
+    _solid(parent, Vector3(0, 6.2, 50), Vector3(14.0, 1.6, 12.0), stone)
     # Bingkai mulut gua. Tidak ada dinding di tengah pintu.
     for x in [-5.5, 5.5]:
         _solid(parent, Vector3(x, 2.8, 49), Vector3(3, 4.6, 2), stone)
@@ -448,7 +455,7 @@ func _player() -> void:
 
 func _chest() -> void:
     chest = Node3D.new()
-    chest.position = Vector3(12, 0.5, -25)
+    chest.position = Vector3(-4, 0.5, -20)
     add_child(chest)
     _box(chest, Vector3(0, 0.4, 0), Vector3(1.8, 0.8, 1.2), Color(0.35, 0.17, 0.06))
     _box(chest, Vector3(0, 0.9, 0), Vector3(1.9, 0.25, 1.3), Color(0.58, 0.32, 0.08))
@@ -480,6 +487,8 @@ func _camera_follow(delta: float) -> void:
     var hit = get_world_3d().direct_space_state.intersect_ray(query)
     if not hit.is_empty():
         desired = hit.position + hit.normal * 0.35
+    if on_island and player.global_position.y < 2.0:
+        desired.y = max(desired.y, 0.85)
     camera.global_position = desired
     if desired.distance_to(focus) > 0.1:
         camera.look_at(focus, Vector3.UP)
@@ -490,9 +499,11 @@ func _move_player(delta: float) -> void:
     var speed = 9.0 if running else 5.0
     player.velocity.x = direction.x * speed
     player.velocity.z = direction.z * speed
+    jump_buffer = max(0.0, jump_buffer - delta)
     if player.is_on_floor():
-        if jump_requested:
+        if jump_buffer > 0.0:
             player.velocity.y = JUMP_POWER
+            jump_buffer = 0.0
         else:
             player.velocity.y = -0.1
     else:
@@ -517,6 +528,7 @@ func _move_player(delta: float) -> void:
 func _jump() -> void:
     if on_island and not bag_open:
         jump_requested = true
+        jump_buffer = 0.18
 
 func _set_run() -> void:
     running = true
@@ -562,6 +574,10 @@ func _input(event: InputEvent) -> void:
     var screen = get_viewport().get_visible_rect().size
     if event is InputEventScreenTouch:
         if event.pressed:
+            if on_island and jump_button.visible and jump_button.get_global_rect().has_point(event.position):
+                _jump()
+                get_viewport().set_input_as_handled()
+                return
             if _touch_button(event.position):
                 return
             if event.position.x < screen.x * 0.45:
@@ -575,6 +591,10 @@ func _input(event: InputEvent) -> void:
                 joy_touch = -1
                 joystick = Vector2.ZERO
             camera_touches.erase(event.index)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed and on_island and jump_button.visible and jump_button.get_global_rect().has_point(event.position):
+            _jump()
+            get_viewport().set_input_as_handled()
     elif event is InputEventScreenDrag:
         if event.index == joy_touch:
             joystick = (event.position - joy_center).limit_length(75.0) / 75.0
@@ -588,7 +608,7 @@ func _input(event: InputEvent) -> void:
             else:
                 camera_touches[event.index] = event.position
                 camera_yaw -= event.relative.x * 0.005
-                camera_pitch = clamp(camera_pitch + event.relative.y * 0.004, -0.9, 0.25)
+                camera_pitch = clamp(camera_pitch - event.relative.y * 0.004, -0.9, 0.65)
 
 func _ui() -> void:
     var layer = CanvasLayer.new()
@@ -620,7 +640,7 @@ func _ui() -> void:
     walk_button = _round_button("♟", Color(0.20, 0.40, 0.60, 0.82), 60)
     walk_button.pressed.connect(_set_walk)
     jump_button = _round_button("↑", Color(0.12, 0.40, 0.65, 0.85), 78)
-    jump_button.pressed.connect(_jump)
+    jump_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
     run_button.visible = false
     walk_button.visible = false
     jump_button.visible = false
@@ -755,6 +775,7 @@ func _toggle_player() -> void:
     joy_touch = -1
     camera_touches.clear()
     jump_requested = false
+    jump_buffer = 0.0
     on_island = not on_island
     player.visible = on_island
     if on_island:
@@ -774,6 +795,7 @@ func _toggle_bag() -> void:
     joy_touch = -1
     camera_touches.clear()
     jump_requested = false
+    jump_buffer = 0.0
     if bag_open:
         _update_bag()
 
