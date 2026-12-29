@@ -267,7 +267,6 @@ func _village() -> void:
 
     var dirt := Color(0.65,0.50,0.28)
 
-    # Jalan utama desa.
     _box(village,Vector3(0,0.59,35),Vector3(12,0.06,290),dirt)
     _box(village,Vector3(-18,0.60,-5),Vector3(12,0.06,100),dirt)
 
@@ -287,7 +286,6 @@ func _village() -> void:
     for i in range(road_points.size()-1):
         _approach_road(village,road_points[i],road_points[i+1],dirt)
 
-    # Rumah dirapatkan menjadi dua baris.
     for z in [-12,-27,-42]:
         _house(village,Vector3(-42,0.6,z),false)
         _house(village,Vector3(-57,0.6,z),false)
@@ -459,21 +457,17 @@ func _town() -> void:
 
     _box(area,Vector3(-80,0.63,-55),Vector3(42,0.08,34),Color(0.62,0.53,0.36))
 
-    # Lapangan dan jalan kota.
     _box(area,Vector3(-80,0.64,-36),Vector3(46,0.08,5),Color(0.56,0.43,0.26))
     _box(area,Vector3(-80,0.64,-75),Vector3(46,0.08,5),Color(0.56,0.43,0.26))
     _box(area,Vector3(-58,0.64,-55),Vector3(5,0.08,40),Color(0.56,0.43,0.26))
 
-    # Rumah didekatkan dan menghadap jalan di sisi depan.
     _house(area,Vector3(-101,0.6,-42),false)
     _house(area,Vector3(-101,0.6,-57),false)
     _house(area,Vector3(-101,0.6,-72),false)
 
-    # Baris rumah sisi lain.
     _house(area,Vector3(-82,0.6,-42),false)
     _house(area,Vector3(-82,0.6,-72),false)
 
-    # Toko dan pasar berada di satu kawasan.
     _shop(area,Vector3(-62,0.6,-62),"TOKO UMUM",Color(0.20,0.48,0.72))
     _shop(area,Vector3(-62,0.6,-82),"PASAR",Color(0.65,0.35,0.15))
 
@@ -481,7 +475,6 @@ func _town() -> void:
         _solid(area,Vector3(-45,2.0,z),Vector3(0.25,3.0,0.25),Color(0.25,0.18,0.10))
         _box(area,Vector3(-45,3.5,z),Vector3(1.0,0.25,1.0),Color(0.95,0.75,0.35))
 
-    # Air mancur pusat kota.
     _cylinder(area,Vector3(-80,0.9,-55),3.0,0.5,Color(0.42,0.42,0.39))
     _cylinder(area,Vector3(-80,1.25,-55),2.2,0.2,Color(0.08,0.48,0.70))
     _cylinder(area,Vector3(-80,2.0,-55),0.5,1.5,Color(0.75,0.75,0.70))
@@ -542,7 +535,6 @@ func _fishing_village() -> void:
 
     _box(area,Vector3(-150,0.62,-130),Vector3(48,0.08,38),ground_color)
 
-    # Rumah lebih rapat mengelilingi lapangan.
     _house(area,Vector3(-169,0.6,-119),false)
     _house(area,Vector3(-153,0.6,-119),false)
     _house(area,Vector3(-169,0.6,-142),false)
@@ -677,63 +669,50 @@ func _road_network() -> void:
 
     var dirt := Color(0.61,0.46,0.27)
 
-    # Jalan utama desa menuju kota.
     _approach_road(area,Vector3(-18,0.68,-40),Vector3(-42,0.68,-40),dirt)
     _approach_road(area,Vector3(-42,0.68,-40),Vector3(-42,0.68,-55),dirt)
     _approach_road(area,Vector3(-42,0.68,-55),Vector3(-58,0.68,-55),dirt)
 
-    # Jalan di depan kawasan kota.
     _approach_road(area,Vector3(-58,0.68,-40),Vector3(-58,0.68,-78),dirt)
     _approach_road(area,Vector3(-58,0.68,-55),Vector3(-80,0.68,-55),dirt)
     _approach_road(area,Vector3(-80,0.68,-55),Vector3(-80,0.68,-36),dirt)
 
-    # Jalan masuk ke toko dan pasar.
     _approach_road(area,Vector3(-58,0.68,-62),Vector3(-56,0.68,-62),dirt)
     _approach_road(area,Vector3(-58,0.68,-78),Vector3(-56,0.68,-82),dirt)
 
-    # Jalan menuju danau.
     _approach_road(area,Vector3(-18,0.68,-53),Vector3(-55,0.68,-72),dirt)
     _approach_road(area,Vector3(-55,0.68,-72),Vector3(-91,0.68,-72),dirt)
     _approach_road(area,Vector3(-91,0.68,-72),Vector3(-100,0.68,-80),dirt)
 
-    # Jalan menuju pertanian.
     _approach_road(area,Vector3(-18,0.68,35),Vector3(-50,0.68,55),dirt)
     _approach_road(area,Vector3(-50,0.68,55),Vector3(-78,0.68,55),dirt)
     _approach_road(area,Vector3(-78,0.68,55),Vector3(-100,0.68,55),dirt)
 
-    # Cabang jalan ke rumah pertanian.
     _approach_road(area,Vector3(-100,0.68,55),Vector3(-150,0.68,55),dirt)
     _approach_road(area,Vector3(-150,0.68,55),Vector3(-150,0.68,43),dirt)
 
-    # Jalan menuju hutan dan area kemah.
     _approach_road(area,Vector3(0,0.68,75),Vector3(45,0.68,75),dirt)
     _approach_road(area,Vector3(45,0.68,75),Vector3(90,0.68,75),dirt)
     _approach_road(area,Vector3(90,0.68,75),Vector3(110,0.68,60),dirt)
 
-    # Jalan menuju desa nelayan.
     _approach_road(area,Vector3(-18,0.68,-90),Vector3(-65,0.68,-110),dirt)
     _approach_road(area,Vector3(-65,0.68,-110),Vector3(-105,0.68,-130),dirt)
     _approach_road(area,Vector3(-105,0.68,-130),Vector3(-122,0.68,-130),dirt)
 
-    # Jalan kecil di dalam desa nelayan.
     _approach_road(area,Vector3(-150,0.68,-110),Vector3(-150,0.68,-119),dirt)
     _approach_road(area,Vector3(-150,0.68,-130),Vector3(-130,0.68,-130),dirt)
     _approach_road(area,Vector3(-150,0.68,-130),Vector3(-150,0.68,-142),dirt)
 
-    # Jalan menuju kincir angin.
     _approach_road(area,Vector3(-18,0.68,75),Vector3(-75,0.68,95),dirt)
     _approach_road(area,Vector3(-75,0.68,95),Vector3(-125,0.68,100),dirt)
     _approach_road(area,Vector3(-125,0.68,100),Vector3(-150,0.68,100),dirt)
 
-    # Cabang jalan menuju rumah dan gudang kincir.
     _approach_road(area,Vector3(-170,0.68,100),Vector3(-187,0.68,100),dirt)
     _approach_road(area,Vector3(-170,0.68,100),Vector3(-155,0.68,113),dirt)
 
-    # Jalan menuju arena.
     _approach_road(area,Vector3(80,0.68,-40),Vector3(110,0.68,-40),dirt)
     _approach_road(area,Vector3(110,0.68,-40),Vector3(124,0.68,-30),dirt)
 
-    # Jalan menuju toko dermaga.
     _approach_road(area,Vector3(0,0.68,150),Vector3(-10,0.68,150),dirt)
     _approach_road(area,Vector3(-10,0.68,150),Vector3(-10,0.68,160),dirt)
     _approach_road(area,Vector3(-10,0.68,160),Vector3(-16,0.68,160),dirt)
@@ -1383,8 +1362,18 @@ func _camera_follow(delta: float) -> void:
 # =========================================================
 
 func _chest() -> void:
-    chest = _make_chest(Vector3(-4,0.5,-20),Color(0.58,0.32,0.08))
-    summit_chest = _make_chest(MOUNTAIN_CENTER+Vector3(1.8,_mountain_height(1.8,PI/2.0),0),Color(0.85,0.62,0.12))
+    # Peti pertama dipindahkan ke dalam gua gunung.
+    # Posisi ini berada di atas lantai gua dan tidak lagi di kaki gunung.
+    chest = _make_chest(
+        MOUNTAIN_CENTER+Vector3(0,0.7,47),
+        Color(0.58,0.32,0.08)
+    )
+
+    # Peti puncak tetap dipertahankan.
+    summit_chest = _make_chest(
+        MOUNTAIN_CENTER+Vector3(1.8,_mountain_height(1.8,PI/2.0),0),
+        Color(0.85,0.62,0.12)
+    )
 
 
 func _make_chest(position_value: Vector3,lid_color: Color) -> Node3D:
