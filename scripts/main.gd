@@ -1,6 +1,6 @@
 extends Node3D
 
-# OCEAN EGG ADVENTURE 0.8.0
+# OCEAN EGG ADVENTURE 0.9.0
 # Pulau pertama baru: pemukiman, pasar, pertanian, dermaga besar,
 # gunung berpuncak rata, NPC, monster kecil, dan 5 tingkat telur.
 
@@ -85,7 +85,7 @@ var road_tool: SurfaceTool
 var materials := {}
 
 
-func _ready() -> void:
+func _dasar_ready() -> void:
     _world()
     _island()
     _mountain()
@@ -103,7 +103,7 @@ func _ready() -> void:
     _camera()
     _load_progress()
     _ui()
-    _status("Selamat datang di Ocean Egg Adventure 0.8.0!")
+    _status("Selamat datang di Ocean Egg Adventure 0.9.0!")
 
 
 func _physics_process(delta: float) -> void:
@@ -413,7 +413,7 @@ func _sign(parent: Node3D,p: Vector3,text_value: String,size := 48) -> void:
 
 
 # Bagian depan rumah menghadap sumbu +Z lokal.
-func _house(p: Vector3,turn: float,wall: Color,roof: Color) -> void:
+func _dasar_house(p: Vector3,turn: float,wall: Color,roof: Color) -> void:
     var h := Node3D.new()
     h.position = p
     h.rotation.y = turn
@@ -531,7 +531,7 @@ func _sphere(parent: Node3D,pos: Vector3,radius: float,color: Color) -> void:
 
 
 # Model orang. Wajah menghadap -Z. Tinggi kaki ada di y = -0.82.
-func _human(parent: Node3D,shirt: Color,pants: Color) -> Array[Node3D]:
+func _dasar_human(parent: Node3D,shirt: Color,pants: Color) -> Array[Node3D]:
     var skin := Color(0.86,0.64,0.44)
     _box(parent,Vector3(0,0.05,0),Vector3(0.65,0.65,0.32),shirt)
     _box(parent,Vector3(0,0.45,0),Vector3(0.18,0.18,0.18),skin)
@@ -655,7 +655,7 @@ func _near_guide() -> int:
     return -1
 
 
-func _talk() -> void:
+func _dasar_talk() -> void:
     var i := _near_guide()
     if i<0:
         return
@@ -671,7 +671,7 @@ func _talk() -> void:
     _status(guides[i].name+": "+text)
 
 
-func _monsters() -> void:
+func _dasar_monsters() -> void:
     for p in [Vector3(-85,0,-22),Vector3(-100,0,-30),Vector3(-88,0,-48),Vector3(-104,0,-48),Vector3(-96,0,-60),Vector3(-80,0,-38)]:
         var node := Node3D.new()
         node.position = p+Vector3(0,GROUND_Y,0)
@@ -683,7 +683,7 @@ func _monsters() -> void:
         monsters.append({"node":node,"home":node.position,"wait":0.0,"time":p.x})
 
 
-func _move_monsters(delta: float) -> void:
+func _dasar_move_monsters(delta: float) -> void:
     hurt_wait = maxf(0.0,hurt_wait-delta)
     for m in monsters:
         var node: Node3D = m.node
@@ -727,7 +727,7 @@ func _defeat_near(radius: float) -> int:
     return count
 
 
-func _attack() -> void:
+func _dasar_attack() -> void:
     if not on_island or bag_open or profile_open:
         return
     var tween := create_tween()
@@ -741,7 +741,7 @@ func _attack() -> void:
 # PETI DAN TELUR
 # =========================================================
 
-func _chests() -> void:
+func _dasar_chests() -> void:
     var spots := [
         Vector3(-16,0.7,177),
         Vector3(86,GROUND_Y,11),
@@ -767,7 +767,7 @@ func _near_chest() -> int:
     return -1
 
 
-func _open_chest() -> void:
+func _dasar_open_chest() -> void:
     var i := _near_chest()
     if i<0:
         return
@@ -781,7 +781,7 @@ func _open_chest() -> void:
     _status("Telur %s! Kekuatan %s terbuka." % [EGG_NAMES[i],EGG_POWERS[i]])
 
 
-func _use_power(i: int) -> void:
+func _dasar_use_power(i: int) -> void:
     if not on_island or bag_open or profile_open or not eggs_found[i]:
         return
     match i:
@@ -806,7 +806,7 @@ func _use_power(i: int) -> void:
 # GERAK DAN KAMERA
 # =========================================================
 
-func _move_player(delta: float) -> void:
+func _dasar_move_player(delta: float) -> void:
     var direction := Vector3(joystick.x,0,joystick.y).rotated(Vector3.UP,camera_yaw)
     speed_time = maxf(0.0,speed_time-delta)
     leap_time = maxf(0.0,leap_time-delta)
@@ -939,7 +939,7 @@ func _camera_follow(delta: float) -> void:
 # INPUT
 # =========================================================
 
-func _input(event: InputEvent) -> void:
+func _dasar_input(event: InputEvent) -> void:
     if bag_open or profile_open:
         return
     var screen := get_viewport().get_visible_rect().size
@@ -1123,7 +1123,7 @@ func _ui() -> void:
     _layout_ui()
 
 
-func _button(label_text: String,button_size: Vector2) -> Button:
+func _dasar_button(label_text: String,button_size: Vector2) -> Button:
     var b := Button.new()
     b.text = label_text
     b.size = button_size
@@ -1143,7 +1143,7 @@ func _button(label_text: String,button_size: Vector2) -> Button:
     return b
 
 
-func _round_button(symbol: String,color: Color,diameter: float) -> Button:
+func _dasar_round_button(symbol: String,color: Color,diameter: float) -> Button:
     var b := Button.new()
     b.text = symbol
     b.size = Vector2(diameter,diameter)
@@ -1166,7 +1166,7 @@ func _round_button(symbol: String,color: Color,diameter: float) -> Button:
     return b
 
 
-func _layout_ui() -> void:
+func _dasar_layout_ui() -> void:
     var screen := get_viewport().get_visible_rect().size
     var w := screen.x
     var h := screen.y
@@ -1194,7 +1194,7 @@ func _draw_joystick() -> void:
     ui.draw_circle(center+joystick*75,30,Color(0.25,0.75,1.0,0.85))
 
 
-func _touch_button(p: Vector2) -> bool:
+func _dasar_touch_button(p: Vector2) -> bool:
     for b in [board_button,chest_button,run_button,walk_button,jump_button,bag_button,profile_button,talk_button,attack_button]:
         if b.visible and b.get_global_rect().has_point(p):
             return true
@@ -1205,7 +1205,7 @@ func _distance(a: Vector3,b: Vector3) -> float:
     return Vector2(a.x,a.z).distance_to(Vector2(b.x,b.z))
 
 
-func _interactions() -> void:
+func _dasar_interactions() -> void:
     if board_button==null:
         return
     if on_island:
@@ -1244,7 +1244,7 @@ func _toggle_player() -> void:
         _status("Kamu kembali ke kapal.")
 
 
-func _toggle_bag() -> void:
+func _dasar_toggle_bag() -> void:
     if profile_open:
         return
     bag_open = not bag_open
@@ -1389,7 +1389,7 @@ func _save_progress() -> void:
         push_warning("Gagal menyimpan progres: %s" % err)
 
 
-func _load_progress() -> void:
+func _dasar_load_progress() -> void:
     var cfg := ConfigFile.new()
     if cfg.load(SAVE_PATH)!=OK:
         return
@@ -1404,7 +1404,7 @@ func _load_progress() -> void:
     egg_count = eggs_found.count(true)
 
 
-func _update_bag() -> void:
+func _dasar_update_bag() -> void:
     if bag_content==null:
         return
     var lines: Array[String] = []
@@ -1414,7 +1414,7 @@ func _update_bag() -> void:
     bag_content.text = "Tas masih kosong.\nTanya warga untuk petunjuk!" if lines.is_empty() else "\n".join(lines)
 
 
-func _update_power_buttons() -> void:
+func _dasar_update_power_buttons() -> void:
     for i in range(power_buttons.size()):
         power_buttons[i].visible = on_island and eggs_found[i]
 
@@ -1457,3 +1457,628 @@ func _add_exp(amount: int) -> void:
         player_level += 1
     _save_progress()
     _refresh_profile()
+
+
+
+# Nama, telur (0=Common 1=Uncommon), damage, jangkauan, warna, bentuk, jeda
+const SKILLS = [
+    ["Wind Slash",0,25,7.0,Color(0.7,1.0,0.9),"tebas",2.0],
+    ["Quick Punch",0,20,3.0,Color(1.0,0.9,0.7),"pukul",0.8],
+    ["Earth Spike",0,30,8.0,Color(0.6,0.4,0.2),"duri",3.0],
+    ["Flame Shot",0,28,11.0,Color(1.0,0.4,0.05),"tembak",2.0],
+    ["Water Bullet",0,24,12.0,Color(0.2,0.6,1.0),"tembak",1.5],
+    ["Thunder Kick",1,45,4.0,Color(1.0,0.95,0.2),"tendang",3.0],
+    ["Ice Spear",1,50,13.0,Color(0.6,0.95,1.0),"tombak",3.5],
+    ["Fire Spin",1,40,5.0,Color(1.0,0.3,0.0),"putar",4.0],
+    ["Wind Cutter",1,35,9.0,Color(0.4,1.0,0.6),"beruntun",3.5],
+    ["Rock Smash",1,55,5.0,Color(0.5,0.45,0.4),"hantam",5.0]
+]
+const MONSTER_HP = 60
+
+var equipped: Array[int] = []
+var cooldown := {}
+var cast_time := 0.0
+var cast_kind := ""
+var skill_button: Button
+var skill_panel: Panel
+var skill_grid: GridContainer
+var hp_bar: ProgressBar
+
+
+func _ready() -> void:
+    _dasar_ready()
+    for b in power_buttons:
+        b.queue_free()
+    power_buttons.clear()
+    for i in range(3):
+        var b := _round_button("+",Color(0.1,0.15,0.3,0.92),76)
+        b.add_theme_font_size_override("font_size",13)
+        b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        b.visible = false
+        power_buttons.append(b)
+
+    hp_bar = ProgressBar.new()
+    hp_bar.position = Vector2(20,110)
+    hp_bar.size = Vector2(240,24)
+    hp_bar.show_percentage = false
+    hp_bar.add_theme_stylebox_override("background",_style(Color(0.2,0.05,0.05),12))
+    hp_bar.add_theme_stylebox_override("fill",_style(Color(0.9,0.2,0.25),12))
+    ui.add_child(hp_bar)
+
+    skill_button = _button("JURUS",Vector2(110,55))
+    skill_button.pressed.connect(_toggle_skills)
+    skill_panel = Panel.new()
+    skill_panel.size = Vector2(520,380)
+    skill_panel.add_theme_stylebox_override("panel",_style(Color(0.05,0.08,0.17,0.97),24))
+    skill_panel.visible = false
+    ui.add_child(skill_panel)
+    skill_grid = GridContainer.new()
+    skill_grid.columns = 2
+    skill_grid.position = Vector2(20,20)
+    skill_panel.add_child(skill_grid)
+    var close := Button.new()
+    close.text = "SELESAI"
+    close.position = Vector2(180,320)
+    close.size = Vector2(160,45)
+    close.pressed.connect(_toggle_skills)
+    skill_panel.add_child(close)
+
+    _fences()
+    _extras()
+    _auto_equip()
+    _layout_ui()
+
+
+func _layout_ui() -> void:
+    _dasar_layout_ui()
+    if skill_button == null:
+        return
+    var s := get_viewport().get_visible_rect().size
+    skill_button.position = Vector2(s.x-365,20)
+    skill_panel.position = (s-skill_panel.size)*0.5
+    for i in range(power_buttons.size()):
+        power_buttons[i].position = Vector2(s.x-90,s.y-180-i*84)
+
+
+func _touch_button(p: Vector2) -> bool:
+    if take_button.visible and take_button.get_global_rect().has_point(p):
+        return true
+    if skill_button.visible and skill_button.get_global_rect().has_point(p):
+        return true
+    return _dasar_touch_button(p)
+
+
+func _input(event: InputEvent) -> void:
+    # Cegah satu sentuhan dihitung dua kali.
+    if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+        return
+    _dasar_input(event)
+
+
+# ---------- Pagar dan jalan bukit ----------
+
+func _fences() -> void:
+    var path := _summit_path()
+    for side in [-3.8,3.8]:
+        var last := Vector3.ZERO
+        var started := false
+        for i in range(4 if side > 0 else 0,81,2):
+            var out := (path[i]-Vector2(0,MOUNTAIN_CENTER.z)).normalized()
+            var q: Vector2 = path[i]+out*side
+            var p := Vector3(q.x,_ground_height(q.x,q.y)+0.6,q.y)
+            _box(self,p,Vector3(0.3,1.3,0.3),Color(0.35,0.2,0.08))
+            if started:
+                var rail := _box(self,p,Vector3(0.15,0.2,last.distance_to(p)),Color(0.5,0.3,0.12))
+                rail.look_at_from_position((last+p)*0.5,p,Vector3.UP)
+            last = p
+            started = true
+
+
+func _off_path(pos: Vector3) -> bool:
+    var p := Vector2(pos.x,pos.z)
+    var r := p.distance_to(Vector2(0,MOUNTAIN_CENTER.z))
+    if r >= MOUNTAIN_RADIUS or r <= SUMMIT_RADIUS:
+        return false
+    var path := _summit_path()
+    for i in range(path.size()-1):
+        if p.distance_to(Geometry2D.get_closest_point_to_segment(p,path[i],path[i+1])) < 3.5:
+            return false
+    return true
+
+
+func _move_player(delta: float) -> void:
+    var before := player.global_position
+    _dasar_move_player(delta)
+    if _off_path(player.global_position) and not _off_path(before):
+        player.global_position.x = before.x
+        player.global_position.z = before.z
+    for k in cooldown.keys():
+        cooldown[k] = maxf(0.0,cooldown[k]-delta)
+    if cast_time > 0.0:
+        cast_time -= delta
+        var t := sin(clampf(cast_time/0.35,0.0,1.0)*PI)
+        if cast_kind in ["tendang","hantam"]:
+            right_leg.rotation.x = t*1.8
+        else:
+            right_arm.rotation.x = t*2.0
+        if cast_kind in ["duri","putar","hantam"]:
+            left_arm.rotation.x = t*2.0
+
+
+# ---------- Peti dan telur ----------
+
+func _chests() -> void:
+    _dasar_chests()
+    chests[0].position = Vector3(-33.5,GROUND_Y,128)
+    chests[1].position = Vector3(0,GROUND_Y+MOUNTAIN_HEIGHT,MOUNTAIN_CENTER.z)
+    for i in range(2,5):
+        chests[i].position.y = -100.0 # untuk pulau berikutnya
+
+
+func _load_progress() -> void:
+    _dasar_load_progress()
+    for i in range(2,5):
+        eggs_found[i] = false
+    egg_count = eggs_found.count(true)
+
+
+func _open_chest() -> void:
+    var i := _near_chest()
+    if i < 0:
+        return
+    eggs_found[i] = true
+    egg_count = eggs_found.count(true)
+    chests[i].scale.y = 0.75
+    _burst(chests[i].position+Vector3.UP,EGG_COLORS[i])
+    _add_exp(EGG_EXP[i])
+    _update_inventory()
+    _update_bag()
+    _auto_equip()
+    _status("Telur %s! 5 jurus baru, atur di tombol JURUS." % EGG_NAMES[i])
+
+
+# ---------- Menu 3 slot jurus ----------
+
+func _auto_equip() -> void:
+    for i in range(SKILLS.size()):
+        if equipped.size() < 3 and eggs_found[SKILLS[i][1]] and not i in equipped:
+            equipped.append(i)
+
+
+func _toggle_skills() -> void:
+    if profile_open or (bag_open and not skill_panel.visible):
+        return
+    bag_open = not bag_open
+    skill_panel.visible = bag_open
+    joystick = Vector2.ZERO
+    joy_touch = -1
+    camera_touches.clear()
+    _fill_skills()
+
+
+func _fill_skills() -> void:
+    for c in skill_grid.get_children():
+        c.queue_free()
+    for i in range(SKILLS.size()):
+        var s: Array = SKILLS[i]
+        var b := Button.new()
+        b.custom_minimum_size = Vector2(236,52)
+        var open: bool = eggs_found[s[1]]
+        b.disabled = not open
+        b.text = s[0] if open else "Terkunci (%s)" % EGG_NAMES[s[1]]
+        if i in equipped:
+            b.text = "[%d] %s" % [equipped.find(i)+1,s[0]]
+        b.add_theme_color_override("font_color",s[4])
+        b.add_theme_stylebox_override("normal",_style(Color(0.12,0.2,0.35),14))
+        b.pressed.connect(_pick_skill.bind(i))
+        skill_grid.add_child(b)
+
+
+func _pick_skill(i: int) -> void:
+    if i in equipped:
+        equipped.erase(i)
+    elif equipped.size() < 3:
+        equipped.append(i)
+    else:
+        _status("Slot penuh. Ketuk jurus terpasang untuk melepas.")
+    _fill_skills()
+
+
+func _update_power_buttons() -> void:
+    for i in range(power_buttons.size()):
+        var b := power_buttons[i]
+        b.visible = on_island and i < equipped.size()
+        if b.visible:
+            var s: Array = SKILLS[equipped[i]]
+            var wait: float = cooldown.get(equipped[i],0.0)
+            b.text = "%.1f" % wait if wait > 0.0 else str(s[0]).replace(" ","\n")
+            b.modulate = Color(0.5,0.5,0.5) if wait > 0.0 else Color.WHITE
+            b.add_theme_color_override("font_color",s[4])
+
+
+# ---------- Bar nyawa dan monster ----------
+
+func _interactions() -> void:
+    _dasar_interactions()
+    if hp_bar == null:
+        return
+    hp_bar.visible = on_island
+    if on_island:
+        board_button.visible = _distance(player.global_position,ship.global_position) < 10.0
+    hp_bar.value = hp
+    hp_label.position = Vector2(270,110)
+    hp_label.text = "%d/100" % hp
+    skill_button.visible = on_island
+    var near := _near_item()
+    take_button.visible = near >= 0
+    take_button.position = Vector2(get_viewport().get_visible_rect().size.x-490,get_viewport().get_visible_rect().size.y-90)
+    var q := player.position
+    wizard_roof.visible = not (on_island and q.x > 35 and q.x < 57 and q.z > 96 and q.z < 114)
+    for i in range(2):
+        chests[i].visible = eggs_found[i] or player.global_position.distance_to(chests[i].global_position) < 7.0
+
+
+func _monsters() -> void:
+    _dasar_monsters()
+    for m in monsters:
+        m.hp = MONSTER_HP
+        var bar := Label3D.new()
+        bar.position.y = 1.5
+        bar.pixel_size = 0.008
+        bar.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        bar.modulate = Color(1.0,0.25,0.25)
+        m.node.add_child(bar)
+        m.bar = bar
+        _hit(m,0)
+
+
+func _hit(m: Dictionary,damage: int) -> void:
+    if damage > 0 and "Tongkat Sihir" in owned:
+        damage += 10
+    if damage > 0 and "Pedang Besi" in owned:
+        damage += 8
+    m.hp = maxi(0,m.hp-damage)
+    m.bar.text = "█".repeat(ceili(m.hp/6.0))
+    if m.hp == 0:
+        m.wait = 25.0
+        m.node.visible = false
+        _add_exp(10)
+
+
+func _move_monsters(delta: float) -> void:
+    var old := hp
+    _dasar_move_monsters(delta)
+    if hp < old and "Jubah Pelindung" in owned:
+        hp += 5
+    for m in monsters:
+        if m.hp == 0 and m.wait <= 0.0:
+            m.hp = MONSTER_HP
+            _hit(m,0)
+
+
+func _damage_near(center: Vector3,radius: float,damage: int) -> void:
+    for m in monsters:
+        if m.wait <= 0.0 and _distance(center,m.node.position) < radius:
+            _hit(m,damage)
+
+
+func _attack() -> void:
+    if not on_island or bag_open or profile_open:
+        return
+    cast_kind = "pukul"
+    cast_time = 0.35
+    _damage_near(player.position,2.8,20)
+
+
+# ---------- Jurus dan efek ----------
+
+func _use_power(slot: int) -> void:
+    if not on_island or bag_open or profile_open or slot >= equipped.size():
+        return
+    var id := equipped[slot]
+    if cooldown.get(id,0.0) > 0.0:
+        return
+    var s: Array = SKILLS[id]
+    cooldown[id] = s[6]
+    cast_kind = s[5]
+    cast_time = 0.35
+
+    # Arahkan ke monster terdekat, kalau tidak ada ke depan.
+    var forward := -player.global_basis.z
+    var target := player.position+forward*minf(s[3],6.0)
+    var best: float = s[3]
+    for m in monsters:
+        var d := _distance(player.position,m.node.position)
+        if m.wait <= 0.0 and d < best:
+            best = d
+            target = m.node.position
+    var look := target-player.position
+    player.rotation.y = atan2(-look.x,-look.z)
+    var start := player.position+Vector3.UP*0.3
+    var end := target+Vector3.UP*0.5
+
+    match cast_kind:
+        "tembak":
+            _shot(start,end,s,Vector3.ONE*0.5,0.0)
+        "tombak":
+            _shot(start,end,s,Vector3(0.2,0.2,2.0),0.0)
+        "tebas":
+            _shot(start,end,s,Vector3(2.4,0.12,0.5),0.0)
+        "beruntun":
+            for i in range(3):
+                _shot(start,end+Vector3(i-1,0,0),s,Vector3(1.4,0.1,0.35),i*0.15)
+        "duri":
+            for i in range(5):
+                var p := target+Vector3(randf_range(-1,1),-0.8,randf_range(-1,1))
+                var spike := _fx(p,Vector3(0.35,1.8,0.35),s[4])
+                var t := create_tween()
+                t.tween_property(spike,"position:y",p.y+1.6,0.15)
+                t.tween_interval(0.5)
+                t.tween_callback(spike.queue_free)
+            _damage_near(target,2.5,s[2])
+        "putar":
+            for i in range(14):
+                var a := TAU*i/14.0
+                _burst(player.position+Vector3(cos(a),0,sin(a))*2.8,s[4])
+            _damage_near(player.position,s[3],s[2])
+        _:
+            var p := end if cast_kind != "hantam" else player.position+forward*2.0
+            _burst(p,s[4])
+            _damage_near(p,s[3] if cast_kind == "hantam" else 2.0,s[2])
+
+
+func _fx(pos: Vector3,size: Vector3,color: Color) -> MeshInstance3D:
+    var n := _box(self,pos,size,color)
+    var m := _mat(color)
+    m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    n.material_override = m
+    return n
+
+
+func _shot(from: Vector3,to: Vector3,s: Array,size: Vector3,delay: float) -> void:
+    var n := _fx(from,size,s[4])
+    if not from.is_equal_approx(to):
+        n.look_at_from_position(from,to,Vector3.UP)
+    var t := create_tween()
+    t.tween_interval(delay)
+    t.tween_property(n,"position",to,0.3)
+    t.tween_callback(func():
+        _burst(to,s[4])
+        _damage_near(to,1.8,s[2])
+        n.queue_free())
+
+
+func _burst(pos: Vector3,color: Color) -> void:
+    for i in range(10):
+        var n := _fx(pos,Vector3.ONE*0.25,color)
+        var dir := Vector3(randf_range(-1,1),randf_range(0,1.5),randf_range(-1,1))
+        var t := create_tween().set_parallel(true)
+        t.tween_property(n,"position",pos+dir*1.4,0.4)
+        t.tween_property(n,"scale",Vector3.ONE*0.05,0.4)
+        t.chain().tween_callback(n.queue_free)
+
+# ---------- Barang, catatan, tas ----------
+
+const ITEMS_SAVE = "user://barang.cfg"
+# nama, posisi (x,z), warna, isi
+const ITEMS = [
+    ["Kertas Dermaga",Vector2(5,166),Color(0.95,0.9,0.7),"Desa ini dulu dibangun para penyihir pelaut. Rumah besar mereka ada di timur."],
+    ["Kertas Pasar",Vector2(12,62),Color(0.95,0.9,0.7),"Pedagang berbisik: telur suka disembunyikan di balik bangunan."],
+    ["Kertas Gunung",Vector2(-6,-15),Color(0.95,0.9,0.7),"Lereng terlalu curam. Hanya jalan berpagar yang aman menuju puncak."],
+    ["Buku Penyihir",Vector2(50,99),Color(0.45,0.2,0.6),"Telur Legendaris disimpan jauh, sebelum pulau Raja Monster."],
+    ["Tongkat Sihir",Vector2(53,105),Color(0.4,0.8,1.0),"Senjata: damage +10."],
+    ["Jubah Pelindung",Vector2(50,110),Color(0.6,0.2,0.3),"Armor: luka dari monster berkurang 5."],
+    ["Pedang Besi",Vector2(91,12),Color(0.75,0.78,0.85),"Senjata: damage +8."]
+]
+var owned: Array = []
+var item_nodes: Array[Node3D] = []
+var take_button: Button
+var note_panel: Panel
+var note_text: Label
+var wizard_roof: Node3D
+
+func _extras() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load(ITEMS_SAVE) == OK:
+        owned = cfg.get_value("tas","barang",[])
+    for item in ITEMS:
+        var n := Node3D.new()
+        n.position = Vector3(item[1].x,GROUND_Y,item[1].y)
+        add_child(n)
+        _box(n,Vector3(0,0.35,0),Vector3(0.6,0.7,0.6),Color(0.4,0.3,0.2))
+        _fx(n.position+Vector3(0,1.0,0),Vector3(0.45,0.08,0.6),item[2]).reparent(n)
+        n.visible = not item[0] in owned
+        item_nodes.append(n)
+    _wizard_house()
+    _details()
+
+    take_button = _button("AMBIL / BACA",Vector2(180,65))
+    take_button.pressed.connect(_take)
+    take_button.visible = false
+    note_panel = Panel.new()
+    note_panel.size = Vector2(460,300)
+    note_panel.add_theme_stylebox_override("panel",_style(Color(0.94,0.87,0.68),10))
+    note_panel.visible = false
+    ui.add_child(note_panel)
+    note_text = Label.new()
+    note_text.position = Vector2(30,30)
+    note_text.size = Vector2(400,180)
+    note_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    note_text.add_theme_color_override("font_color",Color(0.25,0.15,0.05))
+    note_text.add_theme_font_size_override("font_size",22)
+    note_panel.add_child(note_text)
+    var close := _button("TUTUP",Vector2(160,50))
+    close.reparent(note_panel)
+    close.position = Vector2(150,230)
+    close.pressed.connect(_close_note)
+
+    bag_panel.size = Vector2(540,500)
+    bag_content.size = Vector2(480,320)
+    bag_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    for c in bag_panel.get_children():
+        if c is Button:
+            c.position = Vector2(150,430)
+    _update_bag()
+
+func _near_item() -> int:
+    if on_island:
+        for i in range(ITEMS.size()):
+            if item_nodes[i].visible and _distance(player.position,item_nodes[i].position) < 2.2:
+                return i
+    return -1
+
+func _take() -> void:
+    var i := _near_item()
+    if i < 0 or bag_open or profile_open:
+        return
+    owned.append(ITEMS[i][0])
+    item_nodes[i].visible = false
+    var cfg := ConfigFile.new()
+    cfg.set_value("tas","barang",owned)
+    cfg.save(ITEMS_SAVE)
+    note_text.text = "%s\n\n%s\n\n(Disimpan di TAS)" % [ITEMS[i][0],ITEMS[i][3]]
+    note_panel.position = (get_viewport().get_visible_rect().size-note_panel.size)*0.5
+    note_panel.visible = true
+    bag_open = true
+    joystick = Vector2.ZERO
+    joy_touch = -1
+    camera_touches.clear()
+    _update_bag()
+
+func _close_note() -> void:
+    note_panel.visible = false
+    bag_open = false
+
+func _toggle_bag() -> void:
+    if not skill_panel.visible and not note_panel.visible:
+        _dasar_toggle_bag()
+
+func _update_bag() -> void:
+    if bag_content == null:
+        return
+    var text := "TELUR\n"
+    for i in range(5):
+        if eggs_found[i]:
+            text += "- %s\n" % EGG_NAMES[i]
+    text += "\nBARANG DAN CATATAN\n"
+    for item in ITEMS:
+        if item[0] in owned:
+            text += "- %s: %s\n" % [item[0],item[3]]
+    bag_content.add_theme_font_size_override("font_size",14)
+    bag_content.text = text
+
+func _talk() -> void:
+    var i := _near_guide()
+    if i >= 0:
+        _status(guides[i].name+": Carilah kertas dan barang di sekitar pulau.")
+
+# ---------- Rumah sihir dan detail ----------
+
+func _cone(parent: Node3D,pos: Vector3,radius: float,height: float,color: Color) -> void:
+    var n := _cylinder(parent,pos,radius,height,color)
+    (n.mesh as CylinderMesh).top_radius = 0.0
+
+func _house(p: Vector3,turn: float,wall: Color,roof: Color) -> void:
+    var h := Node3D.new()
+    h.position = p
+    h.rotation.y = turn
+    add_child(h)
+    _solid(h,Vector3(0,1.9,0),Vector3(7,3.8,6),wall.darkened(0.3))
+    _cone(h,Vector3(0,6.0,0),5.2,4.4,roof.lerp(Color(0.3,0.15,0.5),0.5))
+    for x in [-3.5,0.0,3.5]:
+        _box(h,Vector3(x,1.9,3.02),Vector3(0.25,3.8,0.12),Color(0.2,0.12,0.08))
+    _box(h,Vector3(1.0,1.2,3.05),Vector3(1.3,2.4,0.1),Color(0.25,0.13,0.06))
+    _fx(Vector3.ZERO,Vector3(1.1,1.1,0.1),Color(1.0,0.8,0.35)).reparent(h,false)
+    h.get_child(h.get_child_count()-1).position = Vector3(-1.8,2.2,3.05)
+
+func _wizard_house() -> void:
+    var stone := Color(0.36,0.32,0.45)
+    _solid(self,Vector3(56,3.1,105),Vector3(0.6,5,16),stone)
+    for z in [97.0,113.0]:
+        _solid(self,Vector3(46,3.1,z),Vector3(20,5,0.6),stone)
+    for z in [99.75,110.25]:
+        _solid(self,Vector3(36,3.1,z),Vector3(0.6,5,5.5),stone)
+    _box(self,Vector3(36,5.1,105),Vector3(0.7,1.0,5),stone)
+    _box(self,Vector3(18,0.66,105),Vector3(36,0.08,3),Color(0.5,0.45,0.55))
+    _box(self,Vector3(46,0.65,105),Vector3(19,0.08,15),Color(0.25,0.12,0.2))
+    for z in [98.0,112.0]:
+        for x in [40.0,44.0]:
+            _solid(self,Vector3(x,2.0,z),Vector3(3,2.8,0.8),Color(0.3,0.17,0.08))
+            for k in range(3):
+                _box(self,Vector3(x,1.2+k*0.8,105+(z-105)*0.93),Vector3(2.6,0.4,0.2),Color.from_hsv(randf(),0.6,0.7))
+    _cylinder(self,Vector3(44,1.2,105),1.0,1.1,Color(0.08,0.08,0.1))
+    _cylinder(self,Vector3(44,1.78,105),0.85,0.08,Color(0.3,1.0,0.4))
+    wizard_roof = Node3D.new()
+    add_child(wizard_roof)
+    _cone(wizard_roof,Vector3(46,10.6,105),14.0,10.0,Color(0.24,0.12,0.42))
+    _sign(self,Vector3(35,7,105),"RUMAH PENYIHIR",64)
+
+func _details() -> void:
+    for z in range(-10,141,18):
+        for x in [-5.5,5.5]:
+            _box(self,Vector3(x,1.8,z),Vector3(0.15,2.4,0.15),Color(0.15,0.12,0.1))
+            _fx(Vector3(x,3.1,z),Vector3(0.4,0.45,0.4),Color(1.0,0.75,0.3))
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 5
+    for i in range(260):
+        var p := Vector3(rng.randf_range(-120,120),GROUND_Y+0.15,rng.randf_range(-10,125))
+        if absf(p.x) < 8.0 or (p.x > 30 and p.x < 60 and p.z > 92 and p.z < 118):
+            continue
+        var colors := [Color(0.9,0.4,0.6),Color(0.95,0.85,0.3),Color(0.5,0.5,0.55),Color(0.2,0.45,0.15)]
+        _box(self,p,Vector3(0.3,0.3,0.3)*rng.randf_range(0.6,1.6),colors[i%4])
+
+# ---------- Karakter manusia halus ----------
+
+func _cap(parent: Node3D,pos: Vector3,radius: float,height: float,color: Color) -> void:
+    var n := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    n.mesh = mesh
+    n.position = pos
+    n.material_override = _mat(color)
+    parent.add_child(n)
+
+func _human(parent: Node3D,shirt: Color,pants: Color) -> Array[Node3D]:
+    var skin := Color(0.86,0.64,0.44)
+    _cap(parent,Vector3(0,0.08,0),0.24,0.74,shirt)
+    _cap(parent,Vector3(0,0.46,0),0.08,0.22,skin)
+    _sphere(parent,Vector3(0,0.67,0),0.23,skin)
+    _sphere(parent,Vector3(0,0.75,0.05),0.22,Color(0.15,0.09,0.05))
+    for x in [-0.08,0.08]:
+        _sphere(parent,Vector3(x,0.69,-0.215),0.028,Color(0.08,0.06,0.05))
+    _sphere(parent,Vector3(0,0.63,-0.23),0.035,skin.darkened(0.1))
+    var limbs: Array[Node3D] = []
+    for x in [-0.32,0.32]:
+        var arm := Node3D.new()
+        arm.position = Vector3(x,0.3,0)
+        parent.add_child(arm)
+        _cap(arm,Vector3(0,-0.2,0),0.085,0.46,shirt)
+        _cap(arm,Vector3(0,-0.46,0),0.065,0.26,skin)
+        limbs.append(arm)
+    for x in [-0.13,0.13]:
+        var leg := Node3D.new()
+        leg.position = Vector3(x,-0.22,0)
+        parent.add_child(leg)
+        _cap(leg,Vector3(0,-0.26,0),0.115,0.62,pants)
+        _cap(leg,Vector3(0,-0.54,-0.06),0.09,0.32,Color(0.15,0.1,0.08))
+        leg.get_child(1).rotation.x = PI/2.0
+        limbs.append(leg)
+    return limbs
+
+# ---------- Tombol modern ----------
+
+func _modern(b: Button) -> Button:
+    for state in ["normal","pressed"]:
+        var st: StyleBoxFlat = b.get_theme_stylebox(state)
+        st.shadow_color = Color(0,0,0,0.35)
+        st.shadow_size = 6
+        st.shadow_offset = Vector2(0,3)
+        st.border_color = Color(1,0.85,0.5,0.8)
+    return b
+
+func _button(label_text: String,button_size: Vector2) -> Button:
+    return _modern(_dasar_button(label_text,button_size))
+
+func _round_button(symbol: String,color: Color,diameter: float) -> Button:
+    return _modern(_dasar_round_button(symbol,color,diameter))
