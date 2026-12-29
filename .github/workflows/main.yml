@@ -1,0 +1,28 @@
+name: Build Ocean Egg Adventure APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Export Android APK
+        run: |
+          godot --headless --path . --export-debug "Android" Ocean_Egg_Adventure.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ocean-Egg-Adventure-APK
+          path: Ocean_Egg_Adventure.apk
