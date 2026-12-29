@@ -1,6 +1,6 @@
 extends Node3D
 
-# OCEAN EGG ADVENTURE 0.5.9
+# OCEAN EGG ADVENTURE 0.6.0
 # Dasar: 0.5.7 - pulau dan gunung diperbesar
 
 var ship: CharacterBody3D
@@ -19,6 +19,15 @@ var jump_button: Button
 var bag_button: Button
 var bag_panel: Panel
 var bag_content: Label
+var profile_button: Button
+var profile_panel: Panel
+var profile_name_input: LineEdit
+var profile_info: Label
+var profile_open := false
+var player_name := "Petualang"
+var player_level := 1
+var player_exp := 0
+const SAVE_PATH = "user://ocean_egg_save.cfg"
 
 var on_island = false
 var chest_opened = false
@@ -64,11 +73,12 @@ func _ready() -> void:
     _player()
     _chest()
     _camera()
+    _load_progress()
     _ui()
-    _status("Selamat datang di Ocean Egg Adventure 0.5.9!")
+    _status("Selamat datang di Ocean Egg Adventure 0.6.0!")
 
 func _physics_process(delta: float) -> void:
-    if bag_open:
+    if bag_open or profile_open:
         return
     if on_island:
         _move_player(delta)
@@ -569,15 +579,24 @@ func _move_ship(delta: float) -> void:
     speed_label.text = "Kecepatan: %d" % int(abs(ship_speed) * 10)
 
 func _input(event: InputEvent) -> void:
-    if bag_open:
+    if bag_open or profile_open:
         return
     var screen = get_viewport().get_visible_rect().size
     if event is InputEventScreenTouch:
         if event.pressed:
-            if on_island and jump_button.visible and jump_button.get_global_rect().has_point(event.position):
-                _jump()
-                get_viewport().set_input_as_handled()
-                return
+            if on_island:
+                if run_button.visible and run_button.get_global_rect().has_point(event.position):
+                    _set_run()
+                    get_viewport().set_input_as_handled()
+                    return
+                if walk_button.visible and walk_button.get_global_rect().has_point(event.position):
+                    _set_walk()
+                    get_viewport().set_input_as_handled()
+                    return
+                if jump_button.visible and jump_button.get_global_rect().has_point(event.position):
+                    _jump()
+                    get_viewport().set_input_as_handled()
+                    return
             if _touch_button(event.position):
                 return
             if event.position.x < screen.x * 0.45:
@@ -592,9 +611,16 @@ func _input(event: InputEvent) -> void:
                 joystick = Vector2.ZERO
             camera_touches.erase(event.index)
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-        if event.pressed and on_island and jump_button.visible and jump_button.get_global_rect().has_point(event.position):
-            _jump()
-            get_viewport().set_input_as_handled()
+        if event.pressed and on_island:
+            if run_button.visible and run_button.get_global_rect().has_point(event.position):
+                _set_run()
+                get_viewport().set_input_as_handled()
+            elif walk_button.visible and walk_button.get_global_rect().has_point(event.position):
+                _set_walk()
+                get_viewport().set_input_as_handled()
+            elif jump_button.visible and jump_button.get_global_rect().has_point(event.position):
+                _jump()
+                get_viewport().set_input_as_handled()
     elif event is InputEventScreenDrag:
         if event.index == joy_touch:
             joystick = (event.position - joy_center).limit_length(75.0) / 75.0
@@ -636,9 +662,9 @@ func _ui() -> void:
     chest_button = _button("BUKA PETI", Vector2(160, 65))
     chest_button.pressed.connect(_open_chest)
     run_button = _round_button("»", Color(0.15, 0.55, 0.35, 0.82), 64)
-    run_button.pressed.connect(_set_run)
+    run_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
     walk_button = _round_button("♟", Color(0.20, 0.40, 0.60, 0.82), 60)
-    walk_button.pressed.connect(_set_walk)
+    walk_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
     jump_button = _round_button("↑", Color(0.12, 0.40, 0.65, 0.85), 78)
     jump_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
     run_button.visible = false
@@ -646,6 +672,7 @@ func _ui() -> void:
     jump_button.visible = false
     bag_button = _button("TAS", Vector2(110, 55))
     bag_button.pressed.connect(_toggle_bag)
+    _create_profile()
     bag_panel = Panel.new()
     bag_panel.size = Vector2(520, 340)
     ui.add_child(bag_panel)
@@ -671,6 +698,9 @@ func _ui() -> void:
     close_button.pressed.connect(_toggle_bag)
     bag_panel.add_child(close_button)
     bag_panel.visible = false
+    if chest_opened:
+        chest.scale.y = 0.75
+    inventory_label.text = "Tas telur: %d" % egg_count
     _update_bag()
     _update_mode_buttons()
     last_screen = get_viewport().get_visible_rect().size
@@ -722,15 +752,16 @@ func _layout_ui() -> void:
     var w = screen.x
     var h = screen.y
     bag_button.position = Vector2(w - 125, 20)
-    jump_button.position = Vector2(w - 100, h - 100)
-    run_button.position = Vector2(w - 175, h - 90)
-    walk_button.position = Vector2(w - 150, h - 160)
+    profile_button.position = Vector2(w - 245, 20)
+    jump_button.position = Vector2(w - 92, h - 92)
+    run_button.position = Vector2(w - 172, h - 88)
+    walk_button.position = Vector2(w - 170, h - 160)
     board_button.position = Vector2(w - 310, h - 245)
     chest_button.position = Vector2(w - 300, h - 245)
     bag_panel.position = (screen - bag_panel.size) * 0.5
 
 func _draw_joystick() -> void:
-    if bag_open:
+    if bag_open or profile_open:
         return
     var center = Vector2(120, ui.size.y - 120)
     if joy_touch != -1:
@@ -740,7 +771,7 @@ func _draw_joystick() -> void:
     ui.draw_circle(center + joystick * 75, 30, Color(0.25, 0.75, 1.0, 0.85))
 
 func _touch_button(p: Vector2) -> bool:
-    for b in [board_button, chest_button, run_button, walk_button, jump_button, bag_button]:
+    for b in [board_button, chest_button, run_button, walk_button, jump_button, bag_button, profile_button]:
         if b.visible:
             if b.get_global_rect().has_point(p):
                 return true
@@ -789,6 +820,8 @@ func _toggle_player() -> void:
         _status("Kamu kembali ke kapal.")
 
 func _toggle_bag() -> void:
+    if profile_open:
+        return
     bag_open = not bag_open
     bag_panel.visible = bag_open
     joystick = Vector2.ZERO
@@ -812,8 +845,113 @@ func _open_chest() -> void:
     egg_count += 1
     chest.scale.y = 0.75
     inventory_label.text = "Tas telur: %d | Telur: Common" % egg_count
+    _add_exp(50)
     _update_bag()
-    _status("Kamu mendapatkan Telur Common!")
+    _status("Kamu mendapatkan Telur Common! +50 EXP")
 
 func _status(message: String) -> void:
     status_label.text = message
+
+
+func _create_profile() -> void:
+    profile_button = _button("PROFIL", Vector2(110, 55))
+    profile_button.pressed.connect(_toggle_profile)
+    profile_panel = Panel.new()
+    profile_panel.size = Vector2(420, 300)
+    profile_panel.visible = false
+    ui.add_child(profile_panel)
+    var style = StyleBoxFlat.new()
+    style.bg_color = Color(0.06, 0.16, 0.24, 0.97)
+    style.border_color = Color(0.35, 0.75, 0.95)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(20)
+    profile_panel.add_theme_stylebox_override("panel", style)
+    var heading = Label.new()
+    heading.text = "PROFIL PEMAIN"
+    heading.position = Vector2(25, 15)
+    heading.add_theme_font_size_override("font_size", 26)
+    profile_panel.add_child(heading)
+    profile_name_input = LineEdit.new()
+    profile_name_input.position = Vector2(25, 60)
+    profile_name_input.size = Vector2(370, 45)
+    profile_name_input.max_length = 20
+    profile_name_input.placeholder_text = "Masukkan nama"
+    profile_panel.add_child(profile_name_input)
+    profile_info = Label.new()
+    profile_info.position = Vector2(25, 120)
+    profile_info.size = Vector2(370, 70)
+    profile_panel.add_child(profile_info)
+    var save_button = Button.new()
+    save_button.text = "SIMPAN NAMA"
+    save_button.position = Vector2(25, 220)
+    save_button.size = Vector2(170, 50)
+    save_button.pressed.connect(_save_profile_name)
+    profile_panel.add_child(save_button)
+    var close_button = Button.new()
+    close_button.text = "TUTUP"
+    close_button.position = Vector2(225, 220)
+    close_button.size = Vector2(170, 50)
+    close_button.pressed.connect(_toggle_profile)
+    profile_panel.add_child(close_button)
+    profile_panel.position = (get_viewport().get_visible_rect().size - profile_panel.size) * 0.5
+
+func _toggle_profile() -> void:
+    if bag_open:
+        return
+    profile_open = not profile_open
+    profile_panel.visible = profile_open
+    joystick = Vector2.ZERO
+    joy_touch = -1
+    camera_touches.clear()
+    jump_buffer = 0.0
+    if profile_open:
+        profile_panel.position = (get_viewport().get_visible_rect().size - profile_panel.size) * 0.5
+        profile_name_input.text = player_name
+        _refresh_profile()
+    else:
+        profile_name_input.release_focus()
+
+func _refresh_profile() -> void:
+    if profile_info != null:
+        profile_info.text = "Level: %d\nEXP: %d / %d\nTelur Common: %d" % [player_level, player_exp, player_level * 100, egg_count]
+
+func _save_profile_name() -> void:
+    var entered_name = profile_name_input.text.strip_edges()
+    if entered_name.is_empty():
+        player_name = "Petualang"
+    else:
+        player_name = entered_name
+    profile_name_input.text = player_name
+    profile_name_input.release_focus()
+    _save_progress()
+    _refresh_profile()
+    _status("Nama tersimpan: " + player_name)
+
+func _add_exp(amount: int) -> void:
+    player_exp += amount
+    while player_exp >= player_level * 100:
+        player_exp -= player_level * 100
+        player_level += 1
+    _save_progress()
+    _refresh_profile()
+
+func _save_progress() -> void:
+    var cfg = ConfigFile.new()
+    cfg.set_value("profile", "name", player_name)
+    cfg.set_value("profile", "level", player_level)
+    cfg.set_value("profile", "exp", player_exp)
+    cfg.set_value("inventory", "eggs", egg_count)
+    cfg.set_value("inventory", "chest_opened", chest_opened)
+    var err = cfg.save(SAVE_PATH)
+    if err != OK:
+        push_warning("Gagal menyimpan progres: %s" % err)
+
+func _load_progress() -> void:
+    var cfg = ConfigFile.new()
+    if cfg.load(SAVE_PATH) != OK:
+        return
+    player_name = str(cfg.get_value("profile", "name", "Petualang"))
+    player_level = max(1, int(cfg.get_value("profile", "level", 1)))
+    player_exp = max(0, int(cfg.get_value("profile", "exp", 0)))
+    egg_count = max(0, int(cfg.get_value("inventory", "eggs", 0)))
+    chest_opened = bool(cfg.get_value("inventory", "chest_opened", false))
