@@ -1,9 +1,8 @@
 extends Node3D
 
-# OCEAN EGG ADVENTURE 0.6.5
+# OCEAN EGG ADVENTURE 0.6.6
 # Pulau besar, desa, danau, pertanian, hutan, kota,
-# desa nelayan, resor pantai, reruntuhan, kincir angin,
-# arena, jalan penghubung dan dermaga.
+# desa nelayan, kincir angin, gunung, jalan dan dermaga.
 
 var ship: CharacterBody3D
 var player: CharacterBody3D
@@ -87,14 +86,8 @@ func _ready() -> void:
     _mountain()
     _dock()
 
-    # AREA TAMBAHAN
     _fishing_village()
-    _beach_resort()
-    _ancient_ruins()
     _windmill_area()
-    _arena_area()
-
-    # JALAN PENGHUBUNG
     _road_network()
 
     _ship()
@@ -103,7 +96,7 @@ func _ready() -> void:
     _camera()
     _load_progress()
     _ui()
-    _status("Selamat datang di Ocean Egg Adventure 0.6.5!")
+    _status("Selamat datang di Ocean Egg Adventure 0.6.6!")
 
 
 func _physics_process(delta: float) -> void:
@@ -262,35 +255,15 @@ func _tree(parent: Node3D, p: Vector3, scale_value: float) -> void:
 
 
 # =========================================================
-# DESA DAN JALAN LAMA
+# DESA
 # =========================================================
 
 func _village() -> void:
     var village := Node3D.new()
-    village.name = "Desa_Nelayan"
+    village.name = "Desa_Utama"
     add_child(village)
 
-    var dirt := Color(0.65,0.50,0.28)
-
-    _box(village,Vector3(0,0.59,35),Vector3(12,0.06,290),dirt)
-    _box(village,Vector3(-18,0.60,-5),Vector3(12,0.06,100),dirt)
-
-    var entrance := MOUNTAIN_CENTER+_mountain_point(
-        MOUNTAIN_RADIUS-1.0,
-        _trail_angle(MOUNTAIN_RADIUS-1.0)
-    )
-
-    var road_points: Array[Vector3] = [
-        Vector3(-18,0.64,35),
-        Vector3(15,0.64,35),
-        Vector3(40,0.64,22),
-        Vector3(60,0.64,8),
-        entrance+Vector3.UP*0.06
-    ]
-
-    for i in range(road_points.size()-1):
-        _approach_road(village,road_points[i],road_points[i+1],dirt)
-
+    # Rumah menghadap ke jalan utama di sisi timur.
     for z in [-12,-28,-44]:
         _house(village,Vector3(-42,0.6,z),false)
         _house(village,Vector3(-58,0.6,z),false)
@@ -301,7 +274,8 @@ func _approach_road(parent: Node3D, a: Vector3, b: Vector3, color: Color) -> voi
     if length<0.01:
         return
 
-    var road := _box(parent,(a+b)*0.5,Vector3(14,0.07,length+3.0),color)
+    # Jalan lebih ramping dan tidak melewati bangunan.
+    var road := _box(parent,(a+b)*0.5,Vector3(8,0.08,length+0.25),color)
     road.rotation.y = atan2(b.x-a.x,b.z-a.z)
 
 
@@ -463,9 +437,7 @@ func _town() -> void:
     _box(area,Vector3(-80,0.63,-55),Vector3(32,0.08,24),Color(0.62,0.53,0.36))
     _box(area,Vector3(-80,0.64,-36),Vector3(52,0.08,5),Color(0.56,0.43,0.26))
 
-    # Jalan lama yang memotong toko dihilangkan.
-    # Jalan masuk pasar dibuat melalui jaringan jalan baru.
-
+    # Rumah menghadap ke jalan di sisi timur.
     _house(area,Vector3(-105,0.6,-20),false)
     _house(area,Vector3(-85,0.6,-20),false)
     _house(area,Vector3(-105,0.6,-42),false)
@@ -474,14 +446,12 @@ func _town() -> void:
     _shop(area,Vector3(-62,0.6,-68),"TOKO UMUM",Color(0.20,0.48,0.72))
     _shop(area,Vector3(-62,0.6,-88),"PASAR",Color(0.65,0.35,0.15))
 
-    # Trotoar depan toko, tidak melewati bangunan.
     _box(area,Vector3(-62,0.68,-61),Vector3(5,0.10,3),Color(0.68,0.59,0.43))
 
     for z in [-20,-40,-60]:
         _solid(area,Vector3(-48,2.0,z),Vector3(0.25,3.0,0.25),Color(0.25,0.18,0.10))
         _box(area,Vector3(-48,3.5,z),Vector3(1.0,0.25,1.0),Color(0.95,0.75,0.35))
 
-    # Air mancur pusat kota.
     _cylinder(area,Vector3(-80,0.9,-55),3.0,0.5,Color(0.42,0.42,0.39))
     _cylinder(area,Vector3(-80,1.25,-55),2.2,0.2,Color(0.08,0.48,0.70))
     _cylinder(area,Vector3(-80,2.0,-55),0.5,1.5,Color(0.75,0.75,0.70))
@@ -529,7 +499,7 @@ func _shop(parent: Node3D, p: Vector3, shop_name: String, shop_color: Color) -> 
 
 
 # =========================================================
-# AREA TAMBAHAN: DESA NELAYAN
+# DESA NELAYAN
 # =========================================================
 
 func _fishing_village() -> void:
@@ -542,24 +512,19 @@ func _fishing_village() -> void:
 
     _box(area,Vector3(-150,0.62,-130),Vector3(48,0.08,38),ground_color)
 
-    # Rumah nelayan dibuat mengelilingi lapangan.
     _house(area,Vector3(-169,0.6,-119),false)
     _house(area,Vector3(-151,0.6,-119),false)
     _house(area,Vector3(-169,0.6,-142),false)
     _house(area,Vector3(-151,0.6,-142),false)
 
-    # Pasar ikan.
     _shop(area,Vector3(-130,0.6,-130),"PASAR IKAN",Color(0.15,0.48,0.62))
 
-    # Lapangan kecil desa.
     _box(area,Vector3(-150,0.68,-130),Vector3(12,0.10,9),Color(0.53,0.43,0.28))
 
-    # Jaring ikan dekorasi.
     for i in range(5):
         var x := -172.0+float(i)*3.0
         _box(area,Vector3(x,1.3,-151),Vector3(2.0,1.6,0.12),Color(0.24,0.38,0.35))
 
-    # Perahu kecil dekorasi.
     for i in range(3):
         var boat := Node3D.new()
         boat.position = Vector3(-174.0+float(i)*8.0,0.75,-155.0)
@@ -568,7 +533,6 @@ func _fishing_village() -> void:
         _box(boat,Vector3.ZERO,Vector3(2.5,0.45,5.0),wood)
         _box(boat,Vector3(0,0.35,0),Vector3(1.8,0.12,3.8),Color(0.55,0.32,0.13))
 
-    # Tiang lampu desa.
     for p in [
         Vector3(-177,0.6,-130),
         Vector3(-123,0.6,-130),
@@ -578,129 +542,7 @@ func _fishing_village() -> void:
 
 
 # =========================================================
-# AREA TAMBAHAN: RESOR PANTAI
-# =========================================================
-
-func _beach_resort() -> void:
-    var area := Node3D.new()
-    area.name = "Resor_Pantai"
-    add_child(area)
-
-    var sand := Color(0.83,0.72,0.48)
-    var wood := Color(0.42,0.24,0.12)
-
-    _box(area,Vector3(110,0.62,125),Vector3(55,0.08,45),sand)
-
-    # Bangunan restoran.
-    _shop(area,Vector3(110,0.6,111),"RESTORAN PANTAI",Color(0.75,0.35,0.16))
-
-    # Gazebo.
-    var gazebo := Node3D.new()
-    gazebo.position = Vector3(110,0.65,143)
-    area.add_child(gazebo)
-
-    _solid(gazebo,Vector3(0,0.2,0),Vector3(9,0.4,9),wood)
-
-    for x in [-4.0,4.0]:
-        for z in [-4.0,4.0]:
-            _solid(gazebo,Vector3(x,2.2,z),Vector3(0.35,4.0,0.35),wood)
-
-    _box(gazebo,Vector3(0,4.3,0),Vector3(10,0.35,10),Color(0.55,0.22,0.12))
-
-    # Payung pantai dan kursi.
-    for i in range(4):
-        var x := 91.0+float(i%2)*35.0
-        var z := 128.0+float(i/2)*17.0
-
-        _solid(area,Vector3(x,1.5,z),Vector3(0.18,2.8,0.18),wood)
-        _cylinder(area,Vector3(x,3.0,z),2.6,0.25,Color(0.88,0.30,0.18) if i%2==0 else Color(0.20,0.48,0.75))
-
-        _box(area,Vector3(x+2.5,0.9,z),Vector3(2.0,0.25,3.0),Color(0.86,0.84,0.72))
-
-    # Pohon kelapa dekorasi.
-    for i in range(10):
-        var angle := TAU*float(i)/10.0
-        var p := Vector3(110,0.6,125)+Vector3(cos(angle)*25.0,0,sin(angle)*20.0)
-        _palm_tree(area,p)
-
-
-func _palm_tree(parent: Node3D,p: Vector3) -> void:
-    var tree := Node3D.new()
-    tree.position = p
-    parent.add_child(tree)
-
-    var trunk := _solid(tree,Vector3(0,3.0,0),Vector3(0.55,6.0,0.55),Color(0.42,0.25,0.12))
-    trunk.rotation.z = 0.10
-
-    for i in range(7):
-        var angle := TAU*float(i)/7.0
-        var leaf := _box(
-            tree,
-            Vector3(cos(angle)*2.0,6.0+sin(angle)*0.3,sin(angle)*2.0),
-            Vector3(4.5,0.18,0.75),
-            Color(0.12,0.38,0.12)
-        )
-        leaf.rotation.y = -angle
-
-
-# =========================================================
-# AREA TAMBAHAN: RERUNTUHAN KUNO
-# =========================================================
-
-func _ancient_ruins() -> void:
-    var area := Node3D.new()
-    area.name = "Reruntuhan_Kuno"
-    add_child(area)
-
-    var stone := Color(0.48,0.47,0.40)
-    var dark_stone := Color(0.32,0.33,0.30)
-
-    _box(area,Vector3(105,0.65,-125),Vector3(42,0.15,38),Color(0.47,0.43,0.34))
-
-    # Tangga masuk.
-    for i in range(5):
-        _solid(
-            area,
-            Vector3(105,0.75+float(i)*0.18,-146.0+float(i)*2.0),
-            Vector3(12,0.3,2.0),
-            stone
-        )
-
-    # Pilar-pilar utama.
-    for x in [-12.0,-4.0,4.0,12.0]:
-        for z in [-10.0,10.0]:
-            _solid(
-                area,
-                Vector3(105+x,4.0,-125+z),
-                Vector3(1.8,7.0,1.8),
-                stone
-            )
-
-            _cylinder(
-                area,
-                Vector3(105+x,7.6,-125+z),
-                1.2,
-                0.5,
-                dark_stone
-            )
-
-    # Atap sebagian reruntuhan.
-    _solid(area,Vector3(105,7.8,-125),Vector3(29,0.8,4),stone)
-
-    # Patung di tengah.
-    _cylinder(area,Vector3(105,1.1,-125),3.0,1.0,dark_stone)
-    _solid(area,Vector3(105,3.4,-125),Vector3(2.0,4.5,2.0),stone)
-    _cylinder(area,Vector3(105,6.0,-125),1.5,1.0,Color(0.75,0.62,0.28))
-
-    # Batu-batu kecil yang berserakan.
-    for i in range(12):
-        var angle := TAU*float(i)/12.0
-        var p := Vector3(105,0.9,-125)+Vector3(cos(angle)*18.0,0,sin(angle)*15.0)
-        _box(area,p,Vector3(2.0,1.0,1.5),dark_stone)
-
-
-# =========================================================
-# AREA TAMBAHAN: KINCIR ANGIN DAN LADANG
+# KINCIR ANGIN DAN LADANG
 # =========================================================
 
 func _windmill_area() -> void:
@@ -713,7 +555,6 @@ func _windmill_area() -> void:
 
     _box(area,Vector3(-170,0.62,100),Vector3(42,0.08,35),ground)
 
-    # Kincir angin.
     var mill := Node3D.new()
     mill.position = Vector3(-170,0.65,100)
     area.add_child(mill)
@@ -721,14 +562,12 @@ func _windmill_area() -> void:
     _solid(mill,Vector3(0,5.0,0),Vector3(7,10,7),Color(0.72,0.65,0.48))
     _cylinder(mill,Vector3(0,10.0,0),4.0,0.5,Color(0.48,0.34,0.20))
 
-    # Pusat baling-baling.
     var hub := Node3D.new()
     hub.position = Vector3(0,8.0,4.0)
     mill.add_child(hub)
 
     _cylinder(hub,Vector3(0,0,0),0.8,0.8,wood)
 
-    # Empat baling-baling.
     for i in range(4):
         var blade := _box(
             hub,
@@ -738,15 +577,12 @@ func _windmill_area() -> void:
         )
         blade.rotation.z = float(i)*PI/2.0
 
-    # Gudang di samping kincir.
     _solid(area,Vector3(-187,1.0,100),Vector3(9,0.8,8),wood)
     _solid(area,Vector3(-187,3.3,100),Vector3(8.5,4.0,7.5),Color(0.67,0.49,0.29))
     _box(area,Vector3(-187,5.6,100),Vector3(10,0.3,9),Color(0.38,0.17,0.10))
 
-    # Rumah petani.
     _house(area,Vector3(-155,0.6,113),false)
 
-    # Ladang kecil.
     _box(area,Vector3(-170,0.70,123),Vector3(25,0.10,8),Color(0.35,0.27,0.13))
 
     for x in range(-180,-159,3):
@@ -760,51 +596,7 @@ func _windmill_area() -> void:
 
 
 # =========================================================
-# AREA TAMBAHAN: ARENA
-# =========================================================
-
-func _arena_area() -> void:
-    var area := Node3D.new()
-    area.name = "Arena_Pulau"
-    add_child(area)
-
-    var stone := Color(0.47,0.45,0.39)
-    var floor_color := Color(0.60,0.52,0.38)
-
-    _cylinder(area,Vector3(145,0.65,-45),23.0,0.25,floor_color)
-
-    # Dinding arena berbentuk lingkaran.
-    for i in range(20):
-        var angle := TAU*float(i)/20.0
-        var x := 145.0+cos(angle)*21.0
-        var z := -45.0+sin(angle)*21.0
-
-        var wall := _solid(
-            area,
-            Vector3(x,2.0,z),
-            Vector3(7.0,3.0,1.0),
-            stone
-        )
-
-        wall.rotation.y = -angle
-
-    # Gerbang masuk arena.
-    _solid(area,Vector3(145,2.5,-23),Vector3(9,5.0,1.0),stone)
-    _box(area,Vector3(145,5.2,-23),Vector3(11,0.5,2.0),Color(0.34,0.22,0.12))
-
-    # Batu pusat arena.
-    _cylinder(area,Vector3(145,1.1,-45),4.0,0.8,Color(0.34,0.33,0.29))
-    _cylinder(area,Vector3(145,2.0,-45),2.0,1.2,Color(0.52,0.50,0.42))
-
-    # Lampu arena.
-    for i in range(8):
-        var angle := TAU*float(i)/8.0
-        var p := Vector3(145,0.65,-45)+Vector3(cos(angle)*16.0,0,sin(angle)*16.0)
-        _lamp_post(area,p)
-
-
-# =========================================================
-# JARINGAN JALAN ANTAR AREA
+# JARINGAN JALAN PULAU
 # =========================================================
 
 func _road_network() -> void:
@@ -814,57 +606,61 @@ func _road_network() -> void:
 
     var dirt := Color(0.61,0.46,0.27)
 
-    # Jalan menuju kota dari jalan desa.
+    # Jalan utama desa: satu jalur lurus yang tersambung.
+    _approach_road(area,Vector3(-18,0.68,35),Vector3(-18,0.68,-53),dirt)
+
+    # Persimpangan utama menuju kota.
     _approach_road(area,Vector3(-18,0.68,-40),Vector3(-42,0.68,-40),dirt)
     _approach_road(area,Vector3(-42,0.68,-40),Vector3(-42,0.68,-55),dirt)
-    _approach_road(area,Vector3(-42,0.68,-55),Vector3(-64,0.68,-55),dirt)
+    _approach_road(area,Vector3(-42,0.68,-55),Vector3(-62,0.68,-55),dirt)
+    _approach_road(area,Vector3(-62,0.68,-55),Vector3(-62,0.68,-60),dirt)
 
-    # Jalan pasar dari arah selatan, berhenti sebelum bangunan.
-    _approach_road(area,Vector3(-62,0.68,-55),Vector3(-62,0.68,-59),dirt)
-
-    # Jalan menuju danau, berhenti di jembatan.
-    _approach_road(area,Vector3(-18,0.68,-53),Vector3(-55,0.68,-72),dirt)
-    _approach_road(area,Vector3(-55,0.68,-72),Vector3(-91,0.68,-72),dirt)
+    # Jalan penghubung kota ke danau.
+    _approach_road(area,Vector3(-42,0.68,-55),Vector3(-65,0.68,-72),dirt)
+    _approach_road(area,Vector3(-65,0.68,-72),Vector3(-91,0.68,-72),dirt)
     _approach_road(area,Vector3(-91,0.68,-72),Vector3(-120,0.68,-53),dirt)
 
-    # Jalan menuju pertanian, melewati sisi luar ladang.
-    _approach_road(area,Vector3(-18,0.68,35),Vector3(-50,0.68,55),dirt)
-    _approach_road(area,Vector3(-50,0.68,55),Vector3(-78,0.68,55),dirt)
-    _approach_road(area,Vector3(-78,0.68,55),Vector3(-96,0.68,55),dirt)
+    # Jalan menuju desa nelayan, berhenti di depan pasar ikan.
+    _approach_road(area,Vector3(-91,0.68,-72),Vector3(-112,0.68,-91),dirt)
+    _approach_road(area,Vector3(-112,0.68,-91),Vector3(-120,0.68,-112),dirt)
+    _approach_road(area,Vector3(-120,0.68,-112),Vector3(-120,0.68,-121),dirt)
+    _approach_road(area,Vector3(-120,0.68,-121),Vector3(-130,0.68,-121),dirt)
 
-    # Jalan menuju hutan.
+    # Jalan pertanian melewati sisi luar ladang.
+    _approach_road(area,Vector3(-18,0.68,35),Vector3(-55,0.68,55),dirt)
+    _approach_road(area,Vector3(-55,0.68,55),Vector3(-95,0.68,55),dirt)
+    _approach_road(area,Vector3(-95,0.68,55),Vector3(-95,0.68,80),dirt)
+    _approach_road(area,Vector3(-95,0.68,80),Vector3(-145,0.68,80),dirt)
+    _approach_road(area,Vector3(-145,0.68,80),Vector3(-145,0.68,25),dirt)
+    _approach_road(area,Vector3(-145,0.68,25),Vector3(-157,0.68,25),dirt)
+
+    # Jalan menuju kincir angin, di luar area ladang.
+    _approach_road(area,Vector3(-145,0.68,80),Vector3(-145,0.68,100))
+    _approach_road(area,Vector3(-145,0.68,100),Vector3(-145,0.68,113),dirt)
+
+    # Jalan menuju hutan dan area kemah.
+    _approach_road(area,Vector3(-18,0.68,35),Vector3(0,0.68,75),dirt)
     _approach_road(area,Vector3(0,0.68,75),Vector3(45,0.68,75),dirt)
     _approach_road(area,Vector3(45,0.68,75),Vector3(90,0.68,75),dirt)
-    _approach_road(area,Vector3(90,0.68,75),Vector3(110,0.68,60),dirt)
+    _approach_road(area,Vector3(90,0.68,75),Vector3(125,0.68,60),dirt)
+    _approach_road(area,Vector3(125,0.68,60),Vector3(132,0.68,45),dirt)
 
-    # Jalan menuju resor pantai.
-    _approach_road(area,Vector3(0,0.68,110),Vector3(45,0.68,110),dirt)
-    _approach_road(area,Vector3(45,0.68,110),Vector3(75,0.68,125),dirt)
-    _approach_road(area,Vector3(75,0.68,125),Vector3(82,0.68,125),dirt)
+    # Jalan masuk gunung berhenti di luar lereng.
+    var mountain_angle := _trail_angle(MOUNTAIN_RADIUS+7.0)
+    var mountain_outer := MOUNTAIN_CENTER + Vector3(
+        sin(mountain_angle)*(MOUNTAIN_RADIUS+7.0),
+        0.68,
+        cos(mountain_angle)*(MOUNTAIN_RADIUS+7.0)
+    )
 
-    # Jalan menuju desa nelayan.
-    _approach_road(area,Vector3(-18,0.68,-90),Vector3(-65,0.68,-110),dirt)
-    _approach_road(area,Vector3(-65,0.68,-110),Vector3(-105,0.68,-130),dirt)
-    _approach_road(area,Vector3(-105,0.68,-130),Vector3(-122,0.68,-130),dirt)
+    _approach_road(area,Vector3(-18,0.68,-40),Vector3(20,0.68,-25),dirt)
+    _approach_road(area,Vector3(20,0.68,-25),Vector3(65,0.68,-15),dirt)
+    _approach_road(area,Vector3(65,0.68,-15),mountain_outer,dirt)
 
-    # Jalan menuju reruntuhan.
-    _approach_road(area,Vector3(0,0.68,-100),Vector3(40,0.68,-120),dirt)
-    _approach_road(area,Vector3(40,0.68,-120),Vector3(75,0.68,-125),dirt)
-    _approach_road(area,Vector3(75,0.68,-125),Vector3(83,0.68,-125),dirt)
-
-    # Jalan menuju kincir angin.
-    _approach_road(area,Vector3(-18,0.68,75),Vector3(-75,0.68,95),dirt)
-    _approach_road(area,Vector3(-75,0.68,95),Vector3(-125,0.68,100),dirt)
-    _approach_road(area,Vector3(-125,0.68,100),Vector3(-147,0.68,100),dirt)
-
-    # Jalan menuju arena.
-    _approach_road(area,Vector3(80,0.68,-40),Vector3(110,0.68,-40),dirt)
-    _approach_road(area,Vector3(110,0.68,-40),Vector3(124,0.68,-30),dirt)
-
-    # Jalan menuju toko dermaga.
-    _approach_road(area,Vector3(0,0.68,150),Vector3(-10,0.68,150),dirt)
-    _approach_road(area,Vector3(-10,0.68,150),Vector3(-10,0.68,160),dirt)
-    _approach_road(area,Vector3(-10,0.68,160),Vector3(-16,0.68,160),dirt)
+    # Jalan dermaga menuju toko, tidak memotong bangunan.
+    _approach_road(area,Vector3(-18,0.68,130),Vector3(-18,0.68,165),dirt)
+    _approach_road(area,Vector3(-18,0.68,165),Vector3(-11,0.68,165),dirt)
+    _approach_road(area,Vector3(-11,0.68,165),Vector3(-11,0.68,160),dirt)
 
 
 func _lamp_post(parent: Node3D,p: Vector3) -> void:
@@ -1271,7 +1067,6 @@ func _dock() -> void:
         add_child(lamp)
 
     _shop(self,Vector3(-22,0.6,155),"TOKO DERMAGA",Color(0.18,0.48,0.68))
-
     _box(self,Vector3(-11,0.64,160),Vector3(22,0.08,4),wood)
 
 
