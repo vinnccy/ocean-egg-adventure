@@ -1,7 +1,9 @@
 extends Node3D
 
-# OCEAN EGG ADVENTURE 0.6.7
-# Perbaikan jaringan jalan dan posisi peti gua.
+# OCEAN EGG ADVENTURE 0.6.8
+# Jalan dirapikan, akses bangunan diperbaiki,
+# pintu arena dibuka, kapal dijauhkan dari kayu dermaga,
+# dan peti pertama ditempatkan di dalam gua.
 
 var ship: CharacterBody3D
 var player: CharacterBody3D
@@ -65,7 +67,7 @@ const GRAVITY = 20.0
 const DOCK_Z = 191.0
 const DOCK_POINT = Vector3(7,0,192)
 const PLAYER_SPAWN = Vector3(0,1.8,182)
-const SHIP_SPAWN = Vector3(8,-0.35,199)
+const SHIP_SPAWN = Vector3(9,-0.35,199)
 
 var route_points: Array[Vector3] = []
 var route_active := false
@@ -94,7 +96,7 @@ func _ready() -> void:
     _camera()
     _load_progress()
     _ui()
-    _status("Selamat datang di Ocean Egg Adventure 0.6.7!")
+    _status("Selamat datang di Ocean Egg Adventure 0.6.8!")
 
 
 func _physics_process(delta: float) -> void:
@@ -249,8 +251,6 @@ func _village() -> void:
     village.name = "Desa_Nelayan"
     add_child(village)
 
-    # Jalan desa sekarang dibuat oleh _road_network().
-    # Rumah dipertahankan dan diarahkan ke jalan desa.
     for z in [-12,-27,-42]:
         _house(village,Vector3(-42,0.6,z),false)
         _house(village,Vector3(-57,0.6,z),false)
@@ -264,45 +264,83 @@ func _approach_road(parent: Node3D, a: Vector3, b: Vector3, color: Color) -> voi
     road.rotation.y = atan2(b.x-a.x,b.z-a.z)
 
 
-# Jalan berbentuk pita kontinu agar sambungan antarruas tidak tampak
-# seperti balok yang ditempel satu per satu.
+# Jalan dibuat sebagai satu pita dengan sambungan sudut yang menyatu.
 func _road_path(parent: Node3D, points: Array[Vector3], width: float, color: Color) -> void:
     if points.size()<2:
+        return
+
+    var left_points: Array[Vector3] = []
+    var right_points: Array[Vector3] = []
+    var half_width := width*0.5
+
+    for i in range(points.size()):
+        var side := Vector3.ZERO
+
+        if i==0:
+            var d := points[1]-points[0]
+            d.y = 0.0
+            if d.length()<0.001:
+                continue
+            d = d.normalized()
+            side = Vector3(-d.z,0,d.x)
+
+        elif i==points.size()-1:
+            var d := points[i]-points[i-1]
+            d.y = 0.0
+            if d.length()<0.001:
+                continue
+            d = d.normalized()
+            side = Vector3(-d.z,0,d.x)
+
+        else:
+            var before := points[i]-points[i-1]
+            var after := points[i+1]-points[i]
+            before.y = 0.0
+            after.y = 0.0
+
+            if before.length()<0.001 or after.length()<0.001:
+                continue
+
+            before = before.normalized()
+            after = after.normalized()
+
+            var side_a := Vector3(-before.z,0,before.x)
+            var side_b := Vector3(-after.z,0,after.x)
+            var average := side_a+side_b
+
+            if average.length()<0.001:
+                side = side_a
+            else:
+                average = average.normalized()
+                var denominator := absf(average.dot(side_b))
+                var miter := half_width
+                if denominator>0.25:
+                    miter = minf(half_width/denominator,half_width*1.8)
+                side = average*(miter/half_width)
+
+        left_points.append(points[i]-side*half_width)
+        right_points.append(points[i]+side*half_width)
+
+    if left_points.size()<2:
         return
 
     var st := SurfaceTool.new()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-    for i in range(points.size()-1):
-        var a := points[i]
-        var b := points[i+1]
-        var direction := b-a
-        direction.y = 0.0
-
-        if direction.length()<0.01:
-            continue
-
-        direction = direction.normalized()
-        var side := Vector3(-direction.z,0,direction.x)*(width*0.5)
-
-        var a_left := a-side
-        var a_right := a+side
-        var b_left := b-side
-        var b_right := b+side
+    for i in range(left_points.size()-1):
+        st.set_color(color)
+        st.add_vertex(left_points[i])
+        st.set_color(color)
+        st.add_vertex(left_points[i+1])
+        st.set_color(color)
+        st.add_vertex(right_points[i+1])
 
         st.set_color(color)
-        st.add_vertex(a_left)
+        st.add_vertex(left_points[i])
         st.set_color(color)
-        st.add_vertex(b_left)
+        st.add_vertex(right_points[i+1])
         st.set_color(color)
-        st.add_vertex(b_right)
-
-        st.set_color(color)
-        st.add_vertex(a_left)
-        st.set_color(color)
-        st.add_vertex(b_right)
-        st.set_color(color)
-        st.add_vertex(a_right)
+        st.add_vertex(right_points[i])
 
     st.generate_normals()
     var mesh := st.commit()
@@ -467,7 +505,6 @@ func _town() -> void:
     area.name = "Kota_Kecil"
     add_child(area)
 
-    # Jalan kota lama dihapus agar tidak menumpuk dengan jaringan utama.
     _box(area,Vector3(-80,0.63,-55),Vector3(42,0.08,34),Color(0.62,0.53,0.36))
 
     _house(area,Vector3(-101,0.6,-42),false)
@@ -606,15 +643,21 @@ func _arena_area() -> void:
     var floor_color := Color(0.60,0.52,0.38)
 
     _cylinder(area,Vector3(145,0.65,-45),23.0,0.25,floor_color)
+
     for i in range(20):
+        if i==5:
+            continue
         var angle := TAU*float(i)/20.0
         var x := 145.0+cos(angle)*21.0
         var z := -45.0+sin(angle)*21.0
         var wall := _solid(area,Vector3(x,2.0,z),Vector3(7.0,3.0,1.0),stone)
         wall.rotation.y = -angle
 
-    _solid(area,Vector3(145,2.5,-23),Vector3(9,5.0,1.0),stone)
-    _box(area,Vector3(145,5.2,-23),Vector3(11,0.5,2.0),Color(0.34,0.22,0.12))
+    # Gerbang arena terbuka di tengah, tidak tertutup tembok.
+    _solid(area,Vector3(141.5,2.0,-24),Vector3(1.5,4.0,1.2),stone)
+    _solid(area,Vector3(148.5,2.0,-24),Vector3(1.5,4.0,1.2),stone)
+    _solid(area,Vector3(145,4.4,-24),Vector3(8.5,0.8,1.4),Color(0.34,0.22,0.12))
+
     _cylinder(area,Vector3(145,1.1,-45),4.0,0.8,Color(0.34,0.33,0.29))
     _cylinder(area,Vector3(145,2.0,-45),2.0,1.2,Color(0.52,0.50,0.42))
 
@@ -625,7 +668,7 @@ func _arena_area() -> void:
 
 
 # =========================================================
-# JARINGAN JALAN BARU
+# JARINGAN JALAN PULAU
 # =========================================================
 
 func _road_network() -> void:
@@ -636,7 +679,7 @@ func _road_network() -> void:
     var dirt := Color(0.61,0.46,0.27)
     var main := Color(0.57,0.42,0.24)
 
-    # Jalan utama dermaga menuju pusat pulau.
+    # Jalan utama dari dermaga ke pusat pulau.
     _road_path(area,[
         Vector3(0,0.68,181),
         Vector3(0,0.68,160),
@@ -652,65 +695,76 @@ func _road_network() -> void:
         Vector3(-18,0.68,-95)
     ],11.0,main)
 
-    # Cabang desa.
+    # DESA: jalan tidak lagi melewati badan rumah.
     _road_path(area,[
         Vector3(-18,0.69,-20),
         Vector3(-30,0.69,-20),
         Vector3(-30,0.69,-27),
-        Vector3(-42,0.69,-27),
-        Vector3(-57,0.69,-27)
-    ],9.0,dirt)
+        Vector3(-30,0.69,-42)
+    ],7.0,dirt)
 
+    # Jalur akses menuju teras rumah sisi pertama.
+    for z in [-12,-27,-42]:
+        _road_path(area,[
+            Vector3(-30,0.70,z),
+            Vector3(-35.5,0.70,z)
+        ],5.0,dirt)
+
+        _road_path(area,[
+            Vector3(-30,0.70,z),
+            Vector3(-50.5,0.70,z)
+        ],5.0,dirt)
+
+    # Jalan penghubung sisi kedua desa.
     _road_path(area,[
-        Vector3(-30,0.69,-27),
-        Vector3(-30,0.69,-42),
-        Vector3(-42,0.69,-42),
-        Vector3(-57,0.69,-42)
-    ],8.0,dirt)
+        Vector3(-50.5,0.70,-12),
+        Vector3(-50.5,0.70,-42)
+    ],5.0,dirt)
 
-    _road_path(area,[
-        Vector3(-30,0.69,-27),
-        Vector3(-30,0.69,-12),
-        Vector3(-42,0.69,-12),
-        Vector3(-57,0.69,-12)
-    ],8.0,dirt)
-
-    # Jalan kota, terhubung dengan jalan utama.
+    # KOTA: jalan utama berada di luar halaman rumah.
     _road_path(area,[
         Vector3(-18,0.69,-45),
         Vector3(-35,0.69,-48),
         Vector3(-50,0.69,-55),
-        Vector3(-65,0.69,-55),
-        Vector3(-80,0.69,-55),
-        Vector3(-100,0.69,-55)
-    ],10.0,dirt)
-
-    _road_path(area,[
-        Vector3(-58,0.70,-55),
-        Vector3(-58,0.70,-42),
-        Vector3(-58,0.70,-27),
-        Vector3(-58,0.70,-12)
+        Vector3(-68,0.69,-55),
+        Vector3(-75,0.69,-55)
     ],8.0,dirt)
 
+    # Jalur depan rumah-rumah kota.
     _road_path(area,[
-        Vector3(-80,0.70,-55),
-        Vector3(-80,0.70,-40),
-        Vector3(-80,0.70,-27)
-    ],8.0,dirt)
+        Vector3(-75,0.70,-42),
+        Vector3(-75,0.70,-57),
+        Vector3(-75,0.70,-72)
+    ],6.0,dirt)
 
     _road_path(area,[
-        Vector3(-80,0.70,-55),
-        Vector3(-80,0.70,-70),
-        Vector3(-80,0.70,-82)
-    ],8.0,dirt)
+        Vector3(-75,0.70,-42),
+        Vector3(-94.5,0.70,-42)
+    ],5.0,dirt)
 
     _road_path(area,[
-        Vector3(-80,0.70,-55),
-        Vector3(-62,0.70,-62),
-        Vector3(-62,0.70,-82)
-    ],8.0,dirt)
+        Vector3(-75,0.70,-57),
+        Vector3(-94.5,0.70,-57)
+    ],5.0,dirt)
 
-    # Jalan menuju danau dan desa nelayan timur.
+    _road_path(area,[
+        Vector3(-75,0.70,-72),
+        Vector3(-94.5,0.70,-72)
+    ],5.0,dirt)
+
+    # Akses toko dan pasar dari sisi depan bangunan.
+    _road_path(area,[
+        Vector3(-68,0.70,-55),
+        Vector3(-62,0.70,-55),
+        Vector3(-62,0.70,-56.5)
+    ],6.0,dirt)
+
+    _road_path(area,[
+        Vector3(-62,0.70,-56.5),
+        Vector3(-62,0.70,-76.5)
+    ],5.0,dirt)
+
+    # JALAN MENUJU DANAU DAN DESA NELAYAN.
     _road_path(area,[
         Vector3(-18,0.69,-75),
         Vector3(-45,0.69,-82),
@@ -718,69 +772,89 @@ func _road_network() -> void:
         Vector3(-100,0.69,-100),
         Vector3(-120,0.69,-115),
         Vector3(-140,0.69,-130),
-        Vector3(-150,0.69,-130)
+        Vector3(-143,0.69,-130)
     ],9.0,dirt)
 
+    # Jalan tengah desa nelayan.
     _road_path(area,[
-        Vector3(-150,0.70,-130),
-        Vector3(-169,0.70,-130),
-        Vector3(-169,0.70,-119)
-    ],8.0,dirt)
+        Vector3(-143,0.70,-130),
+        Vector3(-143,0.70,-119),
+        Vector3(-143,0.70,-142)
+    ],6.0,dirt)
+
+    # Cabang ke pintu rumah nelayan.
+    _road_path(area,[
+        Vector3(-143,0.71,-119),
+        Vector3(-147.5,0.71,-119)
+    ],4.5,dirt)
 
     _road_path(area,[
-        Vector3(-150,0.70,-130),
-        Vector3(-153,0.70,-142),
-        Vector3(-169,0.70,-142)
-    ],8.0,dirt)
+        Vector3(-143,0.71,-142),
+        Vector3(-147.5,0.71,-142)
+    ],4.5,dirt)
 
     _road_path(area,[
-        Vector3(-150,0.70,-130),
-        Vector3(-130,0.70,-130)
-    ],8.0,dirt)
+        Vector3(-143,0.71,-119),
+        Vector3(-163.5,0.71,-119)
+    ],4.5,dirt)
 
-    # Jalan menuju pertanian.
+    _road_path(area,[
+        Vector3(-143,0.71,-142),
+        Vector3(-163.5,0.71,-142)
+    ],4.5,dirt)
+
+    # Akses pasar ikan dari sisi depan.
+    _road_path(area,[
+        Vector3(-143,0.71,-130),
+        Vector3(-130,0.71,-130),
+        Vector3(-130,0.71,-124.5)
+    ],5.0,dirt)
+
+    # JALAN MENUJU PERTANIAN.
+    # Jalur utama memutari sisi utara lahan pertanian.
     _road_path(area,[
         Vector3(0,0.69,60),
         Vector3(-25,0.69,60),
         Vector3(-50,0.69,60),
         Vector3(-75,0.69,60),
-        Vector3(-100,0.69,60),
-        Vector3(-125,0.69,60),
-        Vector3(-145,0.69,55)
-    ],10.0,dirt)
+        Vector3(-95,0.69,76),
+        Vector3(-120,0.69,78),
+        Vector3(-145,0.69,78)
+    ],9.0,dirt)
+
+    # Akses ke tepi lahan pertanian, tidak memotong bangunan.
+    _road_path(area,[
+        Vector3(-120,0.70,78),
+        Vector3(-120,0.70,73)
+    ],6.0,dirt)
 
     _road_path(area,[
-        Vector3(-145,0.70,55),
-        Vector3(-155,0.70,55),
-        Vector3(-165,0.70,55)
-    ],8.0,dirt)
+        Vector3(-145,0.70,78),
+        Vector3(-145,0.70,68)
+    ],6.0,dirt)
 
-    _road_path(area,[
-        Vector3(-145,0.70,55),
-        Vector3(-155,0.70,40),
-        Vector3(-165,0.70,25)
-    ],8.0,dirt)
-
-    # Jalan menuju desa kincir angin.
+    # JALAN MENUJU DESA KINCIR ANGIN.
     _road_path(area,[
         Vector3(-75,0.69,60),
         Vector3(-95,0.69,78),
         Vector3(-120,0.69,92),
         Vector3(-145,0.69,100),
-        Vector3(-170,0.69,100)
-    ],9.0,dirt)
-
-    _road_path(area,[
-        Vector3(-170,0.70,100),
-        Vector3(-187,0.70,100)
+        Vector3(-145,0.69,113)
     ],8.0,dirt)
 
+    # Cabang menuju rumah di desa kincir angin.
     _road_path(area,[
-        Vector3(-170,0.70,100),
-        Vector3(-155,0.70,113)
-    ],8.0,dirt)
+        Vector3(-145,0.70,113),
+        Vector3(-148.5,0.70,113)
+    ],5.0,dirt)
 
-    # Jalan menuju hutan dan area kemah.
+    # Jalan sisi bangunan ladang kincir, tidak menembus bangunan.
+    _road_path(area,[
+        Vector3(-145,0.69,100),
+        Vector3(-178,0.69,100)
+    ],6.0,dirt)
+
+    # JALAN MENUJU HUTAN DAN AREA KEMAH.
     _road_path(area,[
         Vector3(0,0.69,85),
         Vector3(30,0.69,85),
@@ -791,7 +865,7 @@ func _road_network() -> void:
         Vector3(145,0.69,45)
     ],10.0,dirt)
 
-    # Jalan menuju arena.
+    # JALAN MENUJU ARENA.
     _road_path(area,[
         Vector3(0,0.69,-20),
         Vector3(25,0.69,-30),
@@ -800,16 +874,17 @@ func _road_network() -> void:
         Vector3(105,0.69,-42),
         Vector3(125,0.69,-45),
         Vector3(145,0.69,-45)
-    ],10.0,dirt)
+    ],9.0,dirt)
 
-    # Jalan dari dermaga ke toko dermaga.
+    # JALAN DARI DERMAGA KE TOKO DERMAGA.
     _road_path(area,[
         Vector3(0,0.70,160),
         Vector3(-10,0.70,160),
-        Vector3(-22,0.70,155)
-    ],8.0,dirt)
+        Vector3(-22,0.70,155),
+        Vector3(-22,0.70,160)
+    ],7.0,dirt)
 
-    # Jalan menuju kaki gunung dan pintu jalur pendakian.
+    # JALAN MENUJU KAKI GUNUNG DAN PINTU PENDAKIAN.
     var entrance := MOUNTAIN_CENTER+_mountain_point(
         MOUNTAIN_RADIUS-1.0,
         _trail_angle(MOUNTAIN_RADIUS-1.0)
@@ -851,8 +926,8 @@ func _trail_distance(radius: float, angle: float) -> float:
     for turn in range(3):
         var center_angle := 0.5+t*TAU*1.9-TAU*turn
         var diff := absf(wrapf(angle-center_angle,-PI,PI))
-        best = minf(best,diff)
-    return best*maxf(radius,3.0)
+        best = minf(best,diff*maxf(radius,3.0))
+    return best
 
 
 func _mountain_height(r: float, angle: float = 0.0) -> float:
@@ -1413,9 +1488,9 @@ func _camera_follow(delta: float) -> void:
 # =========================================================
 
 func _chest() -> void:
-    # Peti pertama berada di dalam gua, bukan di kaki gunung.
+    # Peti pertama berada di dalam gua dan dinaikkan agar tidak tertanam lantai.
     chest = _make_chest(
-        MOUNTAIN_CENTER+Vector3(0,0.7,47),
+        MOUNTAIN_CENTER+Vector3(0,1.05,47),
         Color(0.58,0.32,0.08)
     )
     summit_chest = _make_chest(
