@@ -1485,7 +1485,7 @@ var skill_grid: GridContainer
 var hp_bar: ProgressBar
 
 
-func _ready() -> void:
+func _ready_lama() -> void:
     _dasar_ready()
     for b in power_buttons:
         b.queue_free()
@@ -1529,7 +1529,7 @@ func _ready() -> void:
     _layout_ui()
 
 
-func _layout_ui() -> void:
+func _layout_ui_lama() -> void:
     _dasar_layout_ui()
     if skill_button == null:
         return
@@ -1548,7 +1548,7 @@ func _touch_button(p: Vector2) -> bool:
     return _dasar_touch_button(p)
 
 
-func _input(event: InputEvent) -> void:
+func _input_lama(event: InputEvent) -> void:
     # Cegah satu sentuhan dihitung dua kali.
     if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
         return
@@ -1685,7 +1685,7 @@ func _pick_skill(i: int) -> void:
     _fill_skills()
 
 
-func _update_power_buttons() -> void:
+func _update_power_buttons_lama() -> void:
     for i in range(power_buttons.size()):
         var b := power_buttons[i]
         b.visible = on_island and i < equipped.size()
@@ -1699,7 +1699,7 @@ func _update_power_buttons() -> void:
 
 # ---------- Bar nyawa dan monster ----------
 
-func _interactions() -> void:
+func _interactions_lama() -> void:
     _dasar_interactions()
     if hp_bar == null:
         return
@@ -1971,7 +1971,7 @@ func _update_bag() -> void:
 func _talk() -> void:
     var i := _near_guide()
     if i >= 0:
-        _status(guides[i].name+": Carilah kertas dan barang di sekitar pulau.")
+        _ucap(i,"Carilah kertas dan barang\ndi sekitar pulau.")
 
 # ---------- Rumah sihir dan detail ----------
 
@@ -2162,3 +2162,299 @@ func _move_villagers(delta: float) -> void:
     for i in range(villagers.size()):
         var node: Node3D = villagers[i].node
         _mainkan(node,"Walking_A" if node.position.distance_to(lama[i]) > 0.001 else "Idle_A")
+
+# ---------- Balon ucapan pemandu ----------
+
+var ucapan_ke := {}
+
+func _ucap(i: int,teks: String) -> void:
+    var node: Node3D = guides[i].node
+    var label: Label3D = node.get_node_or_null("Ucapan")
+    var nama: Label3D = null
+    for c in node.get_children():
+        if c is Label3D and c != label:
+            nama = c
+    if label == null:
+        label = Label3D.new()
+        label.name = "Ucapan"
+        label.position.y = 2.0
+        label.font_size = 44
+        label.pixel_size = 0.008
+        label.outline_size = 14
+        label.modulate = Color(1.0,0.95,0.75)
+        label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        label.no_depth_test = true
+        node.add_child(label)
+    label.text = teks
+    label.visible = true
+    if nama:
+        nama.visible = false
+    # Tekan BICARA lagi: hitungan 7 detik mulai dari awal.
+    var ke: int = ucapan_ke.get(i,0)+1
+    ucapan_ke[i] = ke
+    await get_tree().create_timer(7.0).timeout
+    if ucapan_ke[i] == ke:
+        label.visible = false
+        if nama:
+            nama.visible = true
+
+# ---------- Tombol modern dan tata letak MOBA ----------
+
+func _ready() -> void:
+    _ready_lama()
+    _gaya(attack_button,130,Color(1.0,0.35,0.3))
+    _gaya(jump_button,92,Color(0.3,0.7,1.0))
+    _gaya(run_button,74,Color(0.35,1.0,0.55))
+    _gaya(walk_button,74,Color(0.9,0.85,0.5))
+    for pasangan in [[attack_button,"pedang"],[jump_button,"lompat"],[run_button,"lari"],[walk_button,"jalan"]]:
+        pasangan[0].text = ""
+        pasangan[0].draw.connect(_ikon.bind(pasangan[0],pasangan[1]))
+    for i in range(3):
+        _gaya(power_buttons[i],92,Color(0.75,0.55,1.0))
+        power_buttons[i].draw.connect(_jeda.bind(i))
+    _hiasan()
+    _layout_ui()
+
+func _gaya(b: Button,d: float,cincin: Color) -> void:
+    b.size = Vector2(d,d)
+    b.pivot_offset = Vector2(d,d)*0.5
+    for state in ["normal","hover","pressed"]:
+        var st := _style(Color(0.04,0.06,0.12,0.62),int(d*0.5)-2)
+        st.set_border_width_all(4)
+        st.border_color = cincin
+        st.shadow_color = Color(cincin,0.3)
+        st.shadow_size = 7
+        b.add_theme_stylebox_override(state,st)
+
+func _ikon(b: Button,jenis: String) -> void:
+    var u := b.size.x/100.0
+    var garis := []
+    match jenis:
+        "pedang":
+            garis = [[Vector2(34,66),Vector2(72,28)],[Vector2(28,52),Vector2(48,72)],[Vector2(26,74),Vector2(36,64)]]
+        "lompat":
+            garis = [[Vector2(28,48),Vector2(50,26)],[Vector2(50,26),Vector2(72,48)],[Vector2(50,28),Vector2(50,70)],[Vector2(32,78),Vector2(68,78)]]
+        "lari":
+            garis = [[Vector2(56,34),Vector2(46,56)],[Vector2(46,56),Vector2(66,64)],[Vector2(66,64),Vector2(64,80)],[Vector2(46,56),Vector2(36,70)],[Vector2(36,70),Vector2(22,70)],[Vector2(56,36),Vector2(74,48)],[Vector2(56,36),Vector2(36,36)]]
+            b.draw_circle(Vector2(62,23)*u,8*u,Color.WHITE)
+        "jalan":
+            garis = [[Vector2(50,34),Vector2(50,56)],[Vector2(50,56),Vector2(62,78)],[Vector2(50,56),Vector2(40,78)],[Vector2(50,38),Vector2(64,52)],[Vector2(50,38),Vector2(38,52)]]
+            b.draw_circle(Vector2(50,22)*u,8*u,Color.WHITE)
+    for g in garis:
+        b.draw_line(g[0]*u,g[1]*u,Color.WHITE,7*u,true)
+
+func _jeda(i: int) -> void:
+    if i >= equipped.size():
+        return
+    var sisa: float = cooldown.get(equipped[i],0.0)
+    if sisa <= 0.0:
+        return
+    var b := power_buttons[i]
+    var r := b.size.x*0.5
+    var bagian := clampf(sisa/float(SKILLS[equipped[i]][6]),0.0,1.0)
+    b.draw_arc(b.size*0.5,r*0.5,-PI/2.0,-PI/2.0+TAU*bagian,48,Color(0,0,0,0.72),r)
+    b.draw_string(ThemeDB.fallback_font,Vector2(0,r+10),"%.1f" % sisa,HORIZONTAL_ALIGNMENT_CENTER,b.size.x,28)
+
+func _update_power_buttons() -> void:
+    _update_power_buttons_lama()
+    for i in range(power_buttons.size()):
+        var b := power_buttons[i]
+        if i < equipped.size() and cooldown.get(equipped[i],0.0) > 0.0:
+            b.text = ""
+            b.modulate = Color.WHITE
+        b.queue_redraw()
+
+func _layout_ui() -> void:
+    _layout_ui_lama()
+    if skill_button == null:
+        return
+    var s := get_viewport().get_visible_rect().size
+    var pusat := s-Vector2(95,95)
+    attack_button.position = pusat-attack_button.size*0.5
+    var lengkung := [Vector2(-150,0),Vector2(-106,-106),Vector2(0,-150)]
+    for i in range(power_buttons.size()):
+        power_buttons[i].position = pusat+lengkung[i]-power_buttons[i].size*0.5
+    jump_button.position = s-Vector2(360,70)-jump_button.size*0.5
+    run_button.position = s-Vector2(360,180)-run_button.size*0.5
+    walk_button.position = s-Vector2(455,70)-walk_button.size*0.5
+    board_button.position = s-Vector2(200,375)
+    chest_button.position = s-Vector2(190,375)
+    talk_button.position = s-Vector2(190,450)
+
+func _interactions() -> void:
+    _interactions_lama()
+    if take_button != null:
+        take_button.position = get_viewport().get_visible_rect().size-Vector2(200,525)
+
+func _input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch and event.pressed and not bag_open and not profile_open:
+        for b in [attack_button,jump_button,run_button,walk_button]+power_buttons:
+            if b.visible and b.get_global_rect().has_point(event.position):
+                b.scale = Vector2.ONE*0.86
+                create_tween().tween_property(b,"scale",Vector2.ONE,0.18)
+        # Jari kedua (saat joystick ditahan) tetap bisa menekan tombol biasa.
+        if event.index > 0:
+            for b in [talk_button,chest_button,take_button,board_button,skill_button,bag_button,profile_button]:
+                if b.visible and b.get_global_rect().has_point(event.position):
+                    b.pressed.emit()
+                    get_viewport().set_input_as_handled()
+                    return
+    _input_lama(event)
+
+# ---------- Hiasan zaman sihir (tanpa tabrakan) ----------
+
+const JALUR = [[0,146,0,-20,5.5],[0,30,-70,30,4],[0,62,-70,62,4],[0,94,-70,94,4],[0,62,66,62,4.5],[0,30,86,30,4],[0,128,-24,128,3],[-70,30,-92,4,3.5],[-92,4,-92,-35,3.5],[0,105,36,105,2.5]]
+
+func _bersih(p: Vector2) -> bool:
+    if p.length() > 139.0 or p.distance_to(Vector2(0,MOUNTAIN_CENTER.z)) < MOUNTAIN_RADIUS+1.0 or p.y > 142.0:
+        return false
+    for r in [Rect2(14,47,56,31),Rect2(21,2,56,23),Rect2(35,96,22,18)]:
+        if r.has_point(p):
+            return false
+    for j in JALUR:
+        if p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2(j[0],j[1]),Vector2(j[2],j[3]))) < j[4]:
+            return false
+    return true
+
+func _rumput() -> void:
+    var st := SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for k in range(3):
+        var arah := Vector3(cos(k*2.1),0,sin(k*2.1))
+        for v in [arah*0.08,arah*0.26,arah*0.22+Vector3(0,0.5,0)]:
+            st.add_vertex(v)
+    var shader := Shader.new()
+    shader.code = "shader_type spatial;\nrender_mode cull_disabled, unshaded;\nvoid vertex(){ VERTEX.x += sin(TIME*1.8+MODEL_MATRIX[3].x+NODE_POSITION_WORLD.z+float(INSTANCE_ID))*0.25*VERTEX.y; }\nvoid fragment(){ ALBEDO = COLOR.rgb; }"
+    var bahan := ShaderMaterial.new()
+    bahan.shader = shader
+    var mesh := st.commit()
+    mesh.surface_set_material(0,bahan)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 11
+    var titik: Array[Vector3] = []
+    while titik.size() < 9000:
+        var p := Vector2(rng.randf_range(-139,139),rng.randf_range(-139,139))
+        if _bersih(p):
+            titik.append(Vector3(p.x,GROUND_Y,p.y))
+    var mm := MultiMesh.new()
+    mm.transform_format = MultiMesh.TRANSFORM_3D
+    mm.use_colors = true
+    mm.mesh = mesh
+    mm.instance_count = titik.size()
+    for i in range(titik.size()):
+        var b := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(0.7,1.4))
+        mm.set_instance_transform(i,Transform3D(b,titik[i]))
+        mm.set_instance_color(i,[Color(0.2,0.45,0.13),Color(0.38,0.66,0.2),Color(0.55,0.72,0.25)][i%3])
+    var n := MultiMeshInstance3D.new()
+    n.multimesh = mm
+    add_child(n)
+    # Jamur dan batu kecil di ladang.
+    for i in range(140):
+        var p := titik[i*31]
+        if i%2 == 0:
+            _box(self,p+Vector3(0,0.15,0),Vector3(0.1,0.3,0.1),Color(0.9,0.85,0.7))
+            _box(self,p+Vector3(0,0.34,0),Vector3(0.36,0.14,0.36),Color(0.75,0.18,0.15))
+        else:
+            _box(self,p+Vector3(0,0.1,0),Vector3(0.7,0.3,0.5),Color(0.48,0.48,0.52))
+
+func _asap(pos: Vector3,warna: Color,naik: float) -> void:
+    var a := CPUParticles3D.new()
+    var m := BoxMesh.new()
+    m.size = Vector3.ONE*0.22
+    var bahan := _mat(Color.WHITE)
+    bahan.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    bahan.vertex_color_use_as_albedo = true
+    m.material = bahan
+    a.mesh = m
+    a.color = warna
+    a.amount = 10
+    a.lifetime = 1.6
+    a.direction = Vector3.UP
+    a.spread = 15.0
+    a.gravity = Vector3(0,naik,0)
+    a.initial_velocity_min = 0.4
+    a.initial_velocity_max = 0.9
+    a.position = pos
+    add_child(a)
+
+func _tong(p: Vector3) -> void:
+    _cylinder(self,p+Vector3(0,0.55,0),0.45,1.1,Color(0.45,0.26,0.1))
+    _cylinder(self,p+Vector3(0,0.85,0),0.48,0.12,Color(0.2,0.2,0.22))
+    _box(self,p+Vector3(0.95,0.35,0.2),Vector3(0.7,0.7,0.7),Color(0.62,0.42,0.2))
+
+func _obor(p: Vector3) -> void:
+    _box(self,p+Vector3(0,0.9,0),Vector3(0.18,1.8,0.18),Color(0.25,0.14,0.06))
+    _asap(p+Vector3(0,1.9,0),Color(1.0,0.55,0.1),0.5)
+
+func _hiasan() -> void:
+    _rumput()
+    var kayu := Color(0.4,0.23,0.1)
+    var cahaya := Color(1.0,0.78,0.3)
+    # Desa: tong, peti, lentera, cerobong berasap.
+    for z in [30.0,62.0,94.0]:
+        for x in [-20.0,-36.0,-52.0,-68.0]:
+            _tong(Vector3(x+4.2,GROUND_Y,z-7.0))
+            _fx(Vector3(x+2.6,3.2,z-5.7),Vector3(0.3,0.4,0.3),cahaya)
+            _box(self,Vector3(x-2.0,5.4,z+9.0),Vector3(0.7,2.0,0.7),Color(0.35,0.3,0.3))
+        _asap(Vector3(-22,6.6,z+9.0),Color(0.8,0.8,0.82),0.4)
+        _asap(Vector3(-54,6.6,z+9.0),Color(0.8,0.8,0.82),0.4)
+    # Pasar: panji kain dan botol ramuan.
+    var n := 0
+    for z in [51.5,72.5]:
+        for x in [20.0,35.0,50.0,65.0]:
+            var warna := Color.from_hsv(n*0.125,0.7,0.9)
+            _box(self,Vector3(x+2.9,3.0,z),Vector3(0.08,1.5,0.9),warna)
+            for k in range(3):
+                _fx(Vector3(x-1.0+k,2.0,z),Vector3(0.22,0.42,0.22),Color.from_hsv(fmod(n*0.2+k*0.3,1.0),0.8,1.0))
+            n += 1
+    # Dermaga: obor, gulungan tali, jaring, perahu.
+    for z in [146.0,158.0,170.0]:
+        _obor(Vector3(-6.6,0.2,z))
+        _obor(Vector3(6.6,0.2,z))
+    for x in [-15.0,-7.0]:
+        _cylinder(self,Vector3(x,0.82,174),0.6,0.22,Color(0.7,0.6,0.35))
+    for i in range(7):
+        _box(self,Vector3(-7.5+i*0.3,1.3,143),Vector3(0.04,1.4,0.04),Color(0.75,0.68,0.5))
+        _box(self,Vector3(-6.6,0.7+i*0.22,143),Vector3(2.0,0.04,0.04),Color(0.75,0.68,0.5))
+    _box(self,Vector3(-23,-0.1,186),Vector3(1.6,0.5,3.4),kayu)
+    _box(self,Vector3(-23,0.2,186),Vector3(1.2,0.15,2.8),Color(0.6,0.4,0.2))
+    # Pertanian: orang-orangan sawah, sumur, jerami, pagar.
+    for x in [30.0,68.0]:
+        _box(self,Vector3(x,1.8,12),Vector3(0.2,2.4,0.2),kayu)
+        _box(self,Vector3(x,2.3,12),Vector3(1.8,0.18,0.18),kayu)
+        _sphere(self,Vector3(x,3.2,12),0.35,Color(0.9,0.75,0.4))
+        _cylinder(self,Vector3(x,3.55,12),0.55,0.12,Color(0.3,0.2,0.1))
+    _cylinder(self,Vector3(16,1.1,18),1.1,1.0,Color(0.5,0.5,0.55))
+    _cylinder(self,Vector3(16,1.62,18),0.85,0.05,Color(0.1,0.35,0.6))
+    for x in [15.0,17.0]:
+        _box(self,Vector3(x,2.3,18),Vector3(0.18,2.4,0.18),kayu)
+    _box(self,Vector3(16,3.6,18),Vector3(2.8,0.2,1.6),Color(0.45,0.15,0.35))
+    for p in [Vector3(78,1.1,8),Vector3(79.5,1.1,9),Vector3(78.6,2.0,8.4),Vector3(20,1.1,4)]:
+        _box(self,p,Vector3(1.4,1.0,1.1),Color(0.88,0.72,0.28))
+    for i in range(29):
+        _box(self,Vector3(21.0+i*2.0,1.1,1.0),Vector3(0.2,1.1,0.2),kayu)
+    _box(self,Vector3(49,1.45,1.0),Vector3(56,0.14,0.12),kayu)
+    # Batu rune, kristal, dan pohon mati.
+    for p in [Vector3(-10,0.6,-14),Vector3(10,0.6,-14),Vector3(-86,0.6,-10),Vector3(-99,0.6,-12),Vector3(-112,0.6,-40),Vector3(-76,0.6,-58)]:
+        _box(self,p+Vector3(0,1.1,0),Vector3(0.9,2.2,0.5),Color(0.33,0.33,0.4))
+        _fx(p+Vector3(0,1.4,0.27),Vector3(0.18,0.8,0.05),Color(0.3,0.95,1.0))
+        for k in range(3):
+            var c := _fx(p+Vector3(1.0+k*0.35,0.35,0.3*k),Vector3(0.22,0.8-k*0.18,0.22),Color(0.7,0.4,1.0))
+            c.rotation.z = -0.25*k
+    for p in [Vector3(-110,0.6,-22),Vector3(-104,0.6,-68),Vector3(-72,0.6,-24)]:
+        _box(self,p+Vector3(0,1.5,0),Vector3(0.4,3.0,0.4),Color(0.22,0.17,0.14))
+        for k in [-1,1]:
+            var d := _box(self,p+Vector3(k*0.6,2.4,0),Vector3(1.4,0.18,0.18),Color(0.22,0.17,0.14))
+            d.rotation.z = k*0.6
+    # Rumah penyihir: asap kuali, lilin, bola kristal.
+    _asap(Vector3(44,2.0,105),Color(0.4,1.0,0.5),0.3)
+    _box(self,Vector3(52,1.2,105),Vector3(2.2,0.2,1.4),kayu)
+    _sphere(self,Vector3(51,1.7,105),0.35,Color(0.6,0.85,1.0))
+    for p in [Vector3(52.8,1.5,104.6),Vector3(52.8,1.5,105.5),Vector3(38,1.5,99),Vector3(38,1.5,111)]:
+        _box(self,p,Vector3(0.14,0.45,0.14),Color(0.95,0.92,0.8))
+        _fx(p+Vector3(0,0.33,0),Vector3(0.1,0.18,0.1),cahaya)
+    # Api unggun di ladang.
+    for p in [Vector3(-40,0.6,115),Vector3(30,0.6,88)]:
+        for k in range(8):
+            _box(self,p+Vector3(cos(k*0.8),0.12,sin(k*0.8))*Vector3(0.9,1,0.9),Vector3(0.4,0.25,0.4),Color(0.45,0.45,0.48))
+        _asap(p+Vector3(0,0.3,0),Color(1.0,0.45,0.05),1.0)
