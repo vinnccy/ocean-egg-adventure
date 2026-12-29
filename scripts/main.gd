@@ -27,8 +27,6 @@ var near_ship := false
 
 func _ready() -> void:
 	_make_world()
-	_make_mountain()
-	_make_cave()
 	_make_ship()
 	_make_player()
 	_make_camera()
@@ -179,77 +177,6 @@ func _make_tree(pos: Vector3) -> void:
 		tree.add_child(leaves)
 
 
-# GUNUNG
-
-func _make_mountain() -> void:
-	var mountain := Node3D.new()
-	mountain.position = Vector3(0, 0.5, -68)
-	add_child(mountain)
-
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 2.0
-	mesh.bottom_radius = 18.0
-	mesh.height = 34.0
-	mesh.radial_segments = 16
-
-	var visual := MeshInstance3D.new()
-	visual.mesh = mesh
-	visual.position.y = 17.0
-	visual.material_override = _material(Color("737b72"))
-	mountain.add_child(visual)
-
-	var peak_mesh := CylinderMesh.new()
-	peak_mesh.top_radius = 0.2
-	peak_mesh.bottom_radius = 5.0
-	peak_mesh.height = 9.0
-	peak_mesh.radial_segments = 12
-
-	var peak := MeshInstance3D.new()
-	peak.mesh = peak_mesh
-	peak.position.y = 34.0
-	peak.material_override = _material(Color("e6e9e8"))
-	mountain.add_child(peak)
-
-	for i in range(8):
-		_collision_box(
-			self,
-			Vector3(5, 1, 3),
-			Vector3(0, 1 + float(i), -46 - float(i) * 1.8),
-			Color("8b8974")
-		)
-
-
-# GUA
-
-func _make_cave() -> void:
-	var cave := Node3D.new()
-	cave.position = Vector3(25, 0.5, -35)
-	add_child(cave)
-
-	var rock := Color("626969")
-
-	_collision_box(cave, Vector3(2, 6, 12), Vector3(-4, 3, 0), rock)
-	_collision_box(cave, Vector3(2, 6, 12), Vector3(4, 3, 0), rock)
-	_collision_box(cave, Vector3(10, 2, 12), Vector3(0, 7, 0), rock)
-	_collision_box(cave, Vector3(10, 6, 2), Vector3(0, 3, -6), rock)
-
-	_box(
-		cave,
-		Vector3(6, 5, 0.2),
-		Vector3(0, 3, -4.9),
-		Color("353a3a")
-	)
-
-	_box(
-		cave,
-		Vector3(0.3, 1.5, 0.3),
-		Vector3(-2, 2.5, -4),
-		Color("ffd27a")
-	)
-
-
-# KAPAL
-
 func _make_ship() -> void:
 	ship = CharacterBody3D.new()
 	ship.position = Vector3(6, 0.2, 42)
@@ -268,8 +195,6 @@ func _make_ship() -> void:
 	collision.shape = shape
 	ship.add_child(collision)
 
-
-# PEMAIN
 
 func _make_player() -> void:
 	player = CharacterBody3D.new()
@@ -310,8 +235,6 @@ func _make_player() -> void:
 		Color("a97536")
 	)
 
-
-# KAMERA
 
 func _make_camera() -> void:
 	camera = Camera3D.new()
@@ -414,8 +337,6 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(focus)
 
 
-# INTERAKSI
-
 func _check_interaction() -> void:
 	near_ship = false
 	near_chest = false
@@ -459,8 +380,6 @@ func _interact() -> void:
 		ship_speed = 0
 
 
-# TAMPILAN DAN TOMBOL
-
 func _make_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -472,7 +391,7 @@ func _make_ui() -> void:
 
 	status_label = Label.new()
 	status_label.position = Vector2(20, 20)
-	status_label.text = "Ocean Egg Adventure 0.5 | Telur: 0"
+	status_label.text = "Ocean Egg Adventure 0.4 | Telur: 0"
 	status_label.add_theme_font_size_override("font_size", 24)
 	ui.add_child(status_label)
 
