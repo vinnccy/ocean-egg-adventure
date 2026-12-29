@@ -1,5 +1,7 @@
 extends Node3D
 
+# Ocean Egg Adventure 0.4
+
 var ship: CharacterBody3D
 var player: CharacterBody3D
 var chest: Node3D
@@ -11,8 +13,6 @@ var inventory_label: Label
 var speed_label: Label
 var board_button: Button
 var chest_button: Button
-var gas_button: Button
-var reverse_button: Button
 
 var on_island := false
 var chest_opened := false
@@ -31,13 +31,13 @@ var zoom_distance := 6.0
 var target_zoom := 6.0
 
 var ship_speed := 0.0
-var gas_pressed := false
-var reverse_pressed := false
 
 const MAX_SPEED := 12.0
 const REVERSE_SPEED := 4.0
 const ACCELERATION := 5.0
 const BRAKING := 7.0
+const SHIP_TURN_SPEED := 1.8
+const CAMERA_RETURN_SPEED := 3.5
 
 const ISLAND_CENTER := Vector3(0, 0, -25)
 const DOCK_POINT := Vector3(0, 0.4, 35)
@@ -56,6 +56,7 @@ func _ready() -> void:
     _make_chest()
     _make_camera()
     _make_ui()
+
     _status("Berlayarlah menuju pulau desa!")
 
 
@@ -72,6 +73,8 @@ func _process(delta: float) -> void:
     ui.queue_redraw()
 
 
+# MATERIAL DAN BENTUK OBJEK
+
 func _material(color: Color) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
     m.albedo_color = color
@@ -87,10 +90,12 @@ func _box(
 ) -> MeshInstance3D:
     var node := MeshInstance3D.new()
     var mesh := BoxMesh.new()
+
     mesh.size = size
     node.mesh = mesh
     node.position = pos
     node.material_override = _material(color)
+
     parent.add_child(node)
     return node
 
@@ -106,6 +111,7 @@ func _collision_box(
 
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
+
     shape.size = size
     collision.shape = shape
     body.add_child(collision)
@@ -119,11 +125,14 @@ func _cylinder(
 ) -> MeshInstance3D:
     var node := MeshInstance3D.new()
     var mesh := CylinderMesh.new()
+
     mesh.top_radius = radius
     mesh.bottom_radius = radius
     mesh.height = height
+
     node.mesh = mesh
     node.material_override = _material(color)
+
     parent.add_child(node)
     return node
 
@@ -133,11 +142,14 @@ func _cylinder(
 func _make_world() -> void:
     var env := WorldEnvironment.new()
     var e := Environment.new()
+
     e.background_mode = Environment.BG_COLOR
     e.background_color = Color(0.48, 0.72, 0.95)
+
     e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     e.ambient_light_color = Color(0.75, 0.85, 1.0)
     e.ambient_light_energy = 0.9
+
     env.environment = e
     add_child(env)
 
@@ -148,18 +160,23 @@ func _make_world() -> void:
 
     var ocean := MeshInstance3D.new()
     var plane := PlaneMesh.new()
+
     plane.size = Vector2(500, 500)
     ocean.mesh = plane
     ocean.position.y = -0.4
 
-    var water := _material(Color(0.025, 0.32, 0.53))
+    var water := _material(
+        Color(0.025, 0.32, 0.53)
+    )
+
     water.roughness = 0.25
     water.metallic = 0.15
+
     ocean.material_override = water
     add_child(ocean)
 
 
-# PULAU BESAR DAN COLLISION TANAH
+# PULAU BESAR
 
 func _make_island() -> void:
     var island := StaticBody3D.new()
@@ -167,7 +184,7 @@ func _make_island() -> void:
     island.position = ISLAND_CENTER
     add_child(island)
 
-    var ground := _cylinder(
+    _cylinder(
         island,
         48.0,
         1.0,
@@ -176,9 +193,11 @@ func _make_island() -> void:
 
     var collision := CollisionShape3D.new()
     var shape := CylinderShape3D.new()
+
     shape.radius = 48.0
     shape.height = 1.0
     collision.shape = shape
+
     island.add_child(collision)
 
     var grass := _cylinder(
@@ -187,6 +206,7 @@ func _make_island() -> void:
         0.08,
         Color(0.22, 0.48, 0.18)
     )
+
     grass.position.y = 0.54
 
     # Pohon mengelilingi desa.
@@ -195,6 +215,7 @@ func _make_island() -> void:
         var distance := 32.0 + (i % 3) * 4.0
 
         var tree := Node3D.new()
+
         tree.position = Vector3(
             cos(angle) * distance,
             0.58,
@@ -205,7 +226,7 @@ func _make_island() -> void:
         _tree(tree)
 
 
-# POHON BESAR DAN PADAT
+# POHON DENGAN COLLISION
 
 func _tree(parent: Node3D) -> void:
     _box(
@@ -215,7 +236,6 @@ func _tree(parent: Node3D) -> void:
         Color(0.34, 0.19, 0.08)
     )
 
-    # Batang pohon tidak dapat ditembus.
     _collision_box(
         parent,
         Vector3(0, 2.5, 0),
@@ -225,6 +245,7 @@ func _tree(parent: Node3D) -> void:
     for i in range(8):
         var leaf := MeshInstance3D.new()
         var mesh := BoxMesh.new()
+
         mesh.size = Vector3(0.8, 0.25, 5.5)
         leaf.mesh = mesh
 
@@ -266,7 +287,7 @@ func _make_village() -> void:
             Color(0.55, 0.34, 0.17)
         )
 
-        # Atap rumah.
+        # Atap.
         _box(
             house,
             Vector3(0, 4.4, 0),
@@ -274,7 +295,7 @@ func _make_village() -> void:
             Color(0.28, 0.13, 0.06)
         )
 
-        # Pintu visual.
+        # Pintu.
         _box(
             house,
             Vector3(0, 1.3, 3.05),
@@ -297,7 +318,7 @@ func _make_village() -> void:
         Color(0.67, 0.52, 0.29)
     )
 
-    # Sumur desa.
+    # Sumur.
     _box(
         village,
         Vector3(4, 1, -25),
@@ -311,7 +332,7 @@ func _make_village() -> void:
         Vector3(2.5, 1, 2.5)
     )
 
-    # Dermaga memanjang ke laut.
+    # Dermaga.
     _box(
         village,
         Vector3(0, 0.3, 34),
@@ -336,21 +357,26 @@ func _make_village() -> void:
             )
 
 
-# KAPAL DENGAN COLLISION
+# KAPAL
 
 func _make_ship() -> void:
     ship = CharacterBody3D.new()
     ship.name = "Kapal"
     ship.position = Vector3(5, 0, 42)
-    ship.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+
+    ship.motion_mode = (
+        CharacterBody3D.MOTION_MODE_FLOATING
+    )
+
     add_child(ship)
 
-    # Collision badan kapal.
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
+
     shape.size = Vector3(2.2, 0.8, 4.2)
     collision.shape = shape
     collision.position.y = 0.4
+
     ship.add_child(collision)
 
     # Badan kapal.
@@ -377,7 +403,7 @@ func _make_ship() -> void:
         Color(0.25, 0.12, 0.05)
     )
 
-    # Layar kapal.
+    # Layar.
     _box(
         ship,
         Vector3(0, 2.0, -0.3),
@@ -396,13 +422,16 @@ func _make_player() -> void:
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
+
     shape.radius = 0.35
     shape.height = 1.6
     collision.shape = shape
+
     player.add_child(collision)
 
     var body := MeshInstance3D.new()
     var capsule := CapsuleMesh.new()
+
     capsule.radius = 0.35
     capsule.height = 1.6
     body.mesh = capsule
@@ -454,8 +483,9 @@ func _make_chest() -> void:
 
 func _make_camera() -> void:
     camera = Camera3D.new()
-    camera.position = Vector3(5, 6, 50)
+    camera.position = Vector3(5, 5, 55)
     camera.far = 600
+
     add_child(camera)
     camera.current = true
 
@@ -486,79 +516,98 @@ func _move_player(delta: float) -> void:
 
     player.move_and_slide()
 
-    # Jika jatuh ke laut, kembali ke dermaga.
+    # Kembali ke dermaga jika jatuh ke laut.
     if player.global_position.y < -2.0:
         player.global_position = PLAYER_SPAWN
         player.velocity = Vector3.ZERO
-        _status("Kamu jatuh ke laut! Kembali ke dermaga.")
+
+        _status(
+            "Kamu jatuh ke laut! Kembali ke dermaga."
+        )
 
 
-# KONTROL KAPAL BARU
+# KONTROL KAPAL DENGAN JOYSTICK
 
 func _move_ship(delta: float) -> void:
-    if gas_pressed:
+    var throttle := -joystick.y
+
+    # Joystick ke depan.
+    if throttle > 0.05:
         ship_speed = move_toward(
             ship_speed,
-            MAX_SPEED,
+            throttle * MAX_SPEED,
             ACCELERATION * delta
         )
 
-    elif reverse_pressed:
+    # Joystick ke belakang.
+    elif throttle < -0.05:
         ship_speed = move_toward(
             ship_speed,
-            -REVERSE_SPEED,
+            throttle * REVERSE_SPEED,
             BRAKING * delta
         )
 
+    # Berhenti secara perlahan.
     else:
-        # Kapal melambat perlahan.
         ship_speed = move_toward(
             ship_speed,
             0.0,
-            2.5 * delta
+            3.0 * delta
         )
 
-    # Kemudi hanya efektif ketika kapal bergerak.
+    # Belok kiri dan kanan.
     if abs(ship_speed) > 0.2:
-        var turn := -joystick.x * 1.4 * delta
+        var turn := (
+            -joystick.x
+            * SHIP_TURN_SPEED
+            * delta
+        )
 
         if ship_speed < 0:
-            turn *= -1
+            turn *= -1.0
 
         ship.rotate_y(turn)
 
-    # Gerakan maju dan mundur.
+    # Bergerak sesuai arah kapal.
     var direction := -ship.global_basis.z
 
     ship.velocity = direction * ship_speed
-    ship.velocity.y = 0
+    ship.velocity.y = 0.0
 
     ship.move_and_slide()
 
-    # Jika menabrak daratan atau objek, berhenti.
+    # Berhenti ketika menabrak.
     if ship.get_slide_collision_count() > 0:
-        ship_speed = 0
+        ship_speed = 0.0
 
-    # Kapal tetap mengapung.
+    # Efek mengapung.
     ship.position.y = sin(
         Time.get_ticks_msec() * 0.0018
     ) * 0.12
 
-    # Batas dunia laut.
-    ship.position.x = clamp(ship.position.x, -240, 240)
-    ship.position.z = clamp(ship.position.z, -240, 240)
+    # Batas dunia.
+    ship.position.x = clamp(
+        ship.position.x,
+        -240.0,
+        240.0
+    )
+
+    ship.position.z = clamp(
+        ship.position.z,
+        -240.0,
+        240.0
+    )
 
     speed_label.text = "Kecepatan: %d" % int(
-        abs(ship_speed) * 10
+        abs(ship_speed) * 10.0
     )
 
 
-# KAMERA KARAKTER DAN KAPAL
+# KAMERA OTOMATIS DAN COLLISION
 
 func _camera_follow(delta: float) -> void:
     var target: Node3D = ship
     var distance := 13.0
-    var yaw := camera_yaw
 
     if on_island:
         target = player
@@ -570,8 +619,19 @@ func _camera_follow(delta: float) -> void:
         )
 
         distance = zoom_distance
-    else:
-        yaw += ship.rotation.y
+
+    # Kamera kembali ke belakang karakter
+    # ketika joystick digunakan.
+    if joystick.length() > 0.1:
+        if camera_touches.is_empty():
+            camera_yaw = lerp_angle(
+                camera_yaw,
+                target.rotation.y,
+                min(
+                    delta * CAMERA_RETURN_SPEED,
+                    1.0
+                )
+            )
 
     var offset := Vector3(0, 0, distance)
 
@@ -582,28 +642,58 @@ func _camera_follow(delta: float) -> void:
 
     offset = offset.rotated(
         Vector3.UP,
-        yaw
+        camera_yaw
     )
 
-    var focus := target.global_position + Vector3(0, 1, 0)
+    var focus := (
+        target.global_position
+        + Vector3(0, 1, 0)
+    )
 
-    camera.global_position = camera.global_position.lerp(
+    var desired := camera.global_position.lerp(
         focus + offset,
         min(delta * 7.0, 1.0)
     )
 
-    camera.look_at(focus, Vector3.UP)
+    # Kamera tidak menembus rumah atau pohon.
+    var space := get_world_3d().direct_space_state
+
+    var query := PhysicsRayQueryParameters3D.create(
+        focus,
+        desired
+    )
+
+    # Hanya mendeteksi benda yang memiliki
+    # collision, bukan tanah dan kapal.
+    query.collision_mask = 2
+
+    var hit := space.intersect_ray(query)
+
+    if not hit.is_empty():
+        var safe_position: Vector3 = (
+            hit.position + hit.normal * 0.25
+        )
+
+        if safe_position.distance_to(focus) > 0.1:
+            desired = safe_position
+
+    camera.global_position = desired
+
+    if camera.global_position.distance_to(focus) > 0.1:
+        camera.look_at(focus, Vector3.UP)
 
 
 # KONTROL SENTUH HP
 
 func _input(event: InputEvent) -> void:
-    var screen := get_viewport().get_visible_rect().size
+    var screen := (
+        get_viewport().get_visible_rect().size
+    )
 
     if event is InputEventScreenTouch:
         if event.pressed:
 
-            # Jangan mengganggu tombol UI.
+            # Tidak mengganggu tombol.
             if _touch_on_button(event.position):
                 return
 
@@ -626,6 +716,8 @@ func _input(event: InputEvent) -> void:
                 camera_touches.erase(event.index)
 
     elif event is InputEventScreenDrag:
+
+        # Menggerakkan joystick.
         if event.index == joy_touch:
             joystick = (
                 event.position - joy_center
@@ -633,7 +725,7 @@ func _input(event: InputEvent) -> void:
 
         elif camera_touches.has(event.index):
 
-            # Dua jari untuk zoom karakter.
+            # Dua jari untuk zoom.
             if camera_touches.size() >= 2 and on_island:
                 var keys := camera_touches.keys()
 
@@ -676,95 +768,155 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch_on_button(pos: Vector2) -> bool:
-    for b in [
-        board_button,
-        chest_button,
-        gas_button,
-        reverse_button
-    ]:
-        if b.visible and b.get_global_rect().has_point(pos):
-            return true
+    for b in [board_button, chest_button]:
+        if b.visible:
+            if b.get_global_rect().has_point(pos):
+                return true
 
     return false
 
 
-# TAMPILAN KONTROL
+# TAMPILAN UI BARU
 
 func _make_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
 
     ui = Control.new()
+
     ui.set_anchors_and_offsets_preset(
         Control.PRESET_FULL_RECT
     )
+
     ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
     layer.add_child(ui)
 
     ui.draw.connect(_draw_joystick)
 
+    # Status permainan.
     status_label = Label.new()
     status_label.position = Vector2(20, 18)
     status_label.size = Vector2(1100, 45)
-    status_label.add_theme_font_size_override("font_size", 23)
+
+    status_label.add_theme_font_size_override(
+        "font_size",
+        23
+    )
+
     ui.add_child(status_label)
 
+    # Jumlah telur.
     inventory_label = Label.new()
     inventory_label.position = Vector2(20, 75)
     inventory_label.text = "Tas telur: 0"
-    inventory_label.add_theme_font_size_override("font_size", 20)
+
+    inventory_label.add_theme_font_size_override(
+        "font_size",
+        20
+    )
+
     ui.add_child(inventory_label)
 
+    # Kecepatan kapal.
     speed_label = Label.new()
     speed_label.position = Vector2(20, 110)
     speed_label.text = "Kecepatan: 0"
-    speed_label.add_theme_font_size_override("font_size", 20)
+
+    speed_label.add_theme_font_size_override(
+        "font_size",
+        20
+    )
+
     ui.add_child(speed_label)
 
+    # Tombol naik dan turun kapal.
     board_button = Button.new()
     board_button.pressed.connect(_toggle_player)
     ui.add_child(board_button)
 
+    # Tombol peti.
     chest_button = Button.new()
     chest_button.text = "BUKA PETI"
     chest_button.pressed.connect(_open_chest)
     ui.add_child(chest_button)
 
-    gas_button = Button.new()
-    gas_button.text = "GAS"
-    gas_button.button_down.connect(_gas_down)
-    gas_button.button_up.connect(_gas_up)
-    ui.add_child(gas_button)
-
-    reverse_button = Button.new()
-    reverse_button.text = "MUNDUR"
-    reverse_button.button_down.connect(_reverse_down)
-    reverse_button.button_up.connect(_reverse_up)
-    ui.add_child(reverse_button)
-
     _button_position(board_button, 0)
     _button_position(chest_button, 1)
-    _button_position(gas_button, 2)
-    _button_position(reverse_button, 3)
 
 
-func _button_position(b: Button, index: int) -> void:
+# DESAIN TOMBOL MODERN
+
+func _button_position(
+    b: Button,
+    index: int
+) -> void:
     b.anchor_left = 1
     b.anchor_right = 1
     b.anchor_top = 1
     b.anchor_bottom = 1
 
-    b.offset_left = -190
-    b.offset_right = -20
+    b.offset_left = -205
+    b.offset_right = -25
 
-    b.offset_top = -320 + index * 75
-    b.offset_bottom = -255 + index * 75
+    b.offset_top = -175 + index * 80
+    b.offset_bottom = -105 + index * 80
 
-    b.add_theme_font_size_override("font_size", 20)
+    b.add_theme_font_size_override(
+        "font_size",
+        20
+    )
 
+    b.add_theme_color_override(
+        "font_color",
+        Color.WHITE
+    )
+
+    var normal := StyleBoxFlat.new()
+
+    normal.bg_color = Color(
+        0.06, 0.25, 0.35, 0.85
+    )
+
+    normal.border_color = Color(
+        0.4, 0.85, 1.0
+    )
+
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(18)
+
+    var pressed := normal.duplicate()
+
+    pressed.bg_color = Color(
+        0.1, 0.6, 0.8, 0.95
+    )
+
+    b.add_theme_stylebox_override(
+        "normal",
+        normal
+    )
+
+    b.add_theme_stylebox_override(
+        "hover",
+        normal
+    )
+
+    b.add_theme_stylebox_override(
+        "pressed",
+        pressed
+    )
+
+    b.add_theme_stylebox_override(
+        "focus",
+        StyleBoxEmpty.new()
+    )
+
+
+# DESAIN JOYSTICK MODERN
 
 func _draw_joystick() -> void:
-    var screen := get_viewport().get_visible_rect().size
+    var screen := (
+        get_viewport().get_visible_rect().size
+    )
 
     var center := Vector2(
         120,
@@ -774,40 +926,48 @@ func _draw_joystick() -> void:
     if joy_touch != -1:
         center = joy_center
 
+    # Lingkaran dasar.
     ui.draw_circle(
         center,
         joy_radius,
-        Color(0, 0, 0, 0.3)
+        Color(0.02, 0.15, 0.22, 0.45)
     )
 
+    # Garis pinggir.
+    ui.draw_arc(
+        center,
+        joy_radius,
+        0,
+        TAU,
+        48,
+        Color(0.5, 0.85, 1.0, 0.8),
+        3.0
+    )
+
+    # Tombol joystick.
     ui.draw_circle(
         center + joystick * joy_radius,
         30,
-        Color(0.2, 0.7, 1, 0.7)
+        Color(0.25, 0.75, 1.0, 0.85)
     )
 
-
-# TOMBOL GAS DAN MUNDUR
-
-func _gas_down() -> void:
-    gas_pressed = true
-
-
-func _gas_up() -> void:
-    gas_pressed = false
-
-
-func _reverse_down() -> void:
-    reverse_pressed = true
-
-
-func _reverse_up() -> void:
-    reverse_pressed = false
+    ui.draw_arc(
+        center + joystick * joy_radius,
+        30,
+        0,
+        TAU,
+        32,
+        Color(0.75, 0.95, 1.0, 0.9),
+        2.0
+    )
 
 
 # INTERAKSI
 
-func _horizontal_distance(a: Vector3, b: Vector3) -> float:
+func _horizontal_distance(
+    a: Vector3,
+    b: Vector3
+) -> float:
     return Vector2(a.x, a.z).distance_to(
         Vector2(b.x, b.z)
     )
@@ -840,8 +1000,6 @@ func _interactions() -> void:
         ) < 3.0
     )
 
-    gas_button.visible = not on_island
-    reverse_button.visible = not on_island
     speed_label.visible = not on_island
 
 
@@ -850,9 +1008,8 @@ func _reset_controls() -> void:
     joy_touch = -1
     camera_touches.clear()
 
-    gas_pressed = false
-    reverse_pressed = false
 
+# NAIK DAN TURUN KAPAL
 
 func _toggle_player() -> void:
     _reset_controls()
@@ -860,6 +1017,7 @@ func _toggle_player() -> void:
     if not on_island:
         on_island = true
         player.visible = true
+
         player.global_position = PLAYER_SPAWN
         player.velocity = Vector3.ZERO
 
@@ -877,6 +1035,8 @@ func _toggle_player() -> void:
         _status("Kamu kembali ke kapal.")
 
 
+# MEMBUKA PETI
+
 func _open_chest() -> void:
     if chest_opened or not on_island:
         return
@@ -891,7 +1051,8 @@ func _open_chest() -> void:
     egg_count += 1
 
     inventory_label.text = (
-        "Tas telur: %d | Telur: Common" % egg_count
+        "Tas telur: %d | Telur: Common"
+        % egg_count
     )
 
     chest.scale.y = 0.75
