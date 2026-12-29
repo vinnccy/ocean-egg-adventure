@@ -25,11 +25,11 @@ jobs:
 
       - name: Install Android SDK
         run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
 
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "platform-tools"
@@ -54,8 +54,7 @@ jobs:
 
       - name: Configure Godot
         run: |
-          mkdir -p ~/.config/godot
-          mkdir -p ~/.android
+          mkdir -p ~/.config/godot ~/.android
 
           keytool -genkeypair -v \
             -keystore ~/.android/debug.keystore \
@@ -66,18 +65,18 @@ jobs:
             -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
 
-          test -f ~/.android/debug.keystore
-
           cat > ~/.config/godot/editor_settings-4.4.tres <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+
+          cat ~/.config/godot/editor_settings-4.4.tres
 
       - name: Import Godot Project
         run: |
