@@ -25,8 +25,32 @@ jobs:
 
       - name: Install Android SDK
         run: |
-          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platform-tools"
+
+      - name: Install Godot Export Templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
+
+          curl -fL https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o templates.zip
+
+          unzip -o templates.zip -d /tmp/godot_templates
+
+          cp /tmp/godot_templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+
+          test -f ~/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk
+
+      - name: Cek Android SDK
+        run: |
+          which sdkmanager
+          sdkmanager --version
+          java -version
 
       - name: Configure Godot
         run: |
@@ -42,6 +66,8 @@ jobs:
             -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
 
+          test -f ~/.android/debug.keystore
+
           cat > ~/.config/godot/editor_settings-4.tres <<EOF
           [gd_resource type="EditorSettings" format=3]
 
@@ -53,17 +79,9 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Install Godot export templates
+      - name: Import Godot Project
         run: |
-          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
-
-          curl -fL https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o templates.zip
-
-          unzip -o templates.zip -d /tmp/godot_templates
-
-          cp /tmp/godot_templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
-
-          test -f ~/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk
+          godot --headless --editor --path . --quit
 
       - name: Export Android APK
         run: |
@@ -74,3 +92,4 @@ jobs:
         with:
           name: Ocean-Egg-Adventure-APK
           path: Ocean_Egg_Adventure.apk
+          if-no-files-found: error
