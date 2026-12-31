@@ -32,6 +32,8 @@ func _ready() -> void:
 	_siapkan_penjaga()
 	_buat_warga()
 	_buat_layar_misi()
+	_siapkan_perlengkapan()
+	_tampilan_baru()
 
 # ---------- Alat bantu model alam ----------
 func _data_model(nama: String) -> Array:
@@ -136,6 +138,7 @@ func _move_monsters(delta: float) -> void:
 	for m in monsters:
 		sebelum.append([m.node.position, m.wait > 0.0])
 	var jeda_lama := hurt_wait
+	hp_sebelum = hp
 	if sorot_sisa > 0.0:
 		hurt_wait = maxf(hurt_wait, 0.2) # Tidak bisa diserang saat adegan.
 		jeda_lama = hurt_wait
@@ -151,6 +154,8 @@ func _move_monsters(delta: float) -> void:
 	# Bos memukul lebih keras.
 	if penyerang >= 0 and monsters[penyerang].has("bos"):
 		hp = maxi(1, hp - 10)
+	if penyerang >= 0:
+		_pakai_pertahanan()
 	for i in range(monsters.size()):
 		var m: Dictionary = monsters[i]
 		if not m.node.has_meta("anim") or m.wait > 0.0:
@@ -172,6 +177,13 @@ func _move_monsters(delta: float) -> void:
 
 func _hit(m: Dictionary, damage: int) -> void:
 	var hidup: bool = m.hp > 0
+	if damage > 0:
+		# Bonus serangan hanya dari senjata yang sedang dipakai.
+		damage += _bonus_senjata()
+		if "Tongkat Sihir" in owned:
+			damage -= 10
+		if "Pedang Besi" in owned:
+			damage -= 8
 	super._hit(m, damage)
 	if m.has("penjaga"):
 		m.bar.text = "" if m.has("bos") else "█".repeat(ceili(m.hp / 6.0))
@@ -427,9 +439,9 @@ func _mountain_vertex(st: SurfaceTool, r: float, a: float) -> void:
 	var y := _ground_height(x,z)
 	var h := y - GROUND_Y
 	var goyang := sin(x*0.31)*cos(z*0.27)*1.4 + sin((x+z)*0.11)*1.2
-	var warna := Color(0.2,0.45,0.2)
-	warna = warna.lerp(Color(0.5,0.36,0.24), smoothstep(5.0,8.0,h+goyang))
-	warna = warna.lerp(Color(0.43,0.4,0.48), smoothstep(10.0,13.0,h+goyang))
+	var warna := Color(0.32,0.66,0.22)
+	warna = warna.lerp(Color(0.72,0.52,0.3), smoothstep(5.0,8.0,h+goyang))
+	warna = warna.lerp(Color(0.6,0.56,0.66), smoothstep(10.0,13.0,h+goyang))
 	warna = warna.lerp(Color(0.9,0.93,1.0), smoothstep(18.0,20.5,h+goyang))
 	if r < SUMMIT_RADIUS - 3.0:
 		warna = Color(0.62,0.6,0.64)
@@ -917,6 +929,7 @@ func _process(delta: float) -> void:
 	for a in atap:
 		a[0].visible = true # Atap tidak lagi disembunyikan.
 	_urus_misi(delta)
+	_process_benda(delta)
 
 # ---------- Cahaya lebih terang, senja tidak terlalu oranye ----------
 func _world() -> void:
@@ -924,15 +937,16 @@ func _world() -> void:
 	for c in get_children():
 		if c is WorldEnvironment:
 			var langit := c.environment.sky.sky_material as ProceduralSkyMaterial
-			langit.sky_top_color = Color(0.16,0.26,0.55)
-			langit.sky_horizon_color = Color(0.93,0.66,0.55)
-			langit.ground_horizon_color = Color(0.5,0.45,0.55)
-			c.environment.ambient_light_color = Color(0.66,0.74,0.86)
-			c.environment.ambient_light_energy = 0.82
+			langit.sky_top_color = Color(0.22,0.55,0.95)
+			langit.sky_horizon_color = Color(0.72,0.9,1.0)
+			langit.ground_horizon_color = Color(0.6,0.82,0.9)
+			langit.ground_bottom_color = Color(0.2,0.45,0.65)
+			c.environment.ambient_light_color = Color(0.74,0.82,0.95)
+			c.environment.ambient_light_energy = 0.62
 		elif c is DirectionalLight3D:
-			c.light_color = Color(1.0,0.86,0.7)
-			c.light_energy = 1.05
-			c.rotation_degrees = Vector3(-38,-55,0)
+			c.light_color = Color(1.0,0.95,0.85)
+			c.light_energy = 0.82
+			c.rotation_degrees = Vector3(-52,-40,0)
 
 # ---------- Tanah dan jalan bertekstur ----------
 func _bahan_tanah(a: Color, b: Color, c: Color, halus: float) -> ShaderMaterial:
@@ -973,16 +987,16 @@ func _island() -> void:
 		var c := get_child(i)
 		if c is MeshInstance3D:
 			if n == 0:
-				c.material_override = _bahan_tanah(Color(0.8,0.69,0.45), Color(0.74,0.62,0.4), Color(0.86,0.76,0.54), 2.2)
+				c.material_override = _bahan_tanah(Color(0.88,0.74,0.46), Color(0.83,0.68,0.4), Color(0.92,0.8,0.55), 2.2)
 			else:
-				c.material_override = _bahan_tanah(Color(0.21,0.42,0.18), Color(0.28,0.49,0.2), Color(0.39,0.43,0.21), 1.3)
+				c.material_override = _bahan_tanah(Color(0.24,0.55,0.18), Color(0.34,0.64,0.2), Color(0.48,0.62,0.22), 1.3)
 			n += 1
 
 func _roads() -> void:
 	super._roads()
 	var jalan := get_node_or_null("Jaringan_Jalan_Pulau") as MeshInstance3D
 	if jalan != null:
-		jalan.material_override = _bahan_tanah(Color(0.52,0.4,0.27), Color(0.59,0.47,0.32), Color(0.45,0.36,0.27), 3.0)
+		jalan.material_override = _bahan_tanah(Color(0.68,0.47,0.28), Color(0.76,0.55,0.33), Color(0.6,0.42,0.27), 3.0)
 
 # Kerikil di tepi jalan.
 func _hiasan_jalan() -> void:
@@ -1042,7 +1056,7 @@ func _haluskan_rumput(sejak: int) -> void:
 			var warna: Array = []
 			for k in range(banyak.instance_count):
 				posisi.append(banyak.get_instance_transform(k))
-				warna.append([Color(0.2,0.42,0.16),Color(0.28,0.52,0.18),Color(0.38,0.56,0.2)][k % 3])
+				warna.append([Color(0.27,0.6,0.16),Color(0.4,0.72,0.2),Color(0.55,0.8,0.24)][k % 3])
 			banyak.mesh = baru
 			for k in range(banyak.instance_count):
 				banyak.set_instance_color(k, warna[k])
@@ -1449,3 +1463,583 @@ func _open_chest() -> void:
 		_status("Peti masih dijaga! Kalahkan penjaganya dulu.")
 		return
 	super._open_chest()
+
+# ==========================================================
+# Tampilan cerah ala kartun
+# ==========================================================
+func _tampilan_baru() -> void:
+	get_viewport().msaa_3d = Viewport.MSAA_2X # Tepi benda tidak bergerigi.
+	var bintang := get_node_or_null("Bintang") as Node3D
+	if bintang != null:
+		bintang.visible = false
+	if bahan_laut != null:
+		var sh := bahan_laut.shader.duplicate() as Shader
+		sh.code = sh.code.replace("vec3(0.9, 0.35, 0.15)", "vec3(0.35, 0.65, 0.8)")
+		bahan_laut.shader = sh
+		bahan_laut.set_shader_parameter("warna", Color(0.04,0.42,0.68))
+		bahan_laut.set_shader_parameter("warna_puncak", Color(0.22,0.72,0.85))
+	walk_button.visible = false
+	walk_button.position = Vector2(-600,-600)
+
+# ---------- Tombol kartun halus ----------
+func _bulat(warna: Color, radius: int, tepi: int) -> StyleBoxFlat:
+	var st := _style(warna, radius)
+	st.corner_detail = 20 # Lingkaran mulus, tidak bersegi.
+	st.anti_aliasing = true
+	st.set_border_width_all(tepi)
+	st.border_color = Color(1,1,1,0.95)
+	st.shadow_color = Color(0.05,0.1,0.25,0.35)
+	st.shadow_size = 6
+	st.shadow_offset = Vector2(0,4)
+	return st
+
+func _gaya(b: Button, d: float, cincin: Color) -> void:
+	if b == attack_button:
+		d = 140.0
+		cincin = Color(1.0,0.45,0.25)
+	elif b == jump_button:
+		d = 102.0
+		cincin = Color(0.2,0.65,1.0)
+	elif b == run_button:
+		d = 90.0
+		cincin = Color(0.3,0.82,0.4)
+	elif b in power_buttons:
+		d = 86.0
+		cincin = Color(0.6,0.42,0.95)
+	b.size = Vector2(d,d)
+	b.pivot_offset = Vector2(d,d) * 0.5
+	for state in ["normal","hover"]:
+		b.add_theme_stylebox_override(state, _bulat(cincin, int(d*0.5), 5))
+	b.add_theme_stylebox_override("pressed", _bulat(cincin.lightened(0.25), int(d*0.5), 5))
+	b.add_theme_color_override("font_color", Color.WHITE)
+	b.add_theme_color_override("font_outline_color", Color(0.15,0.1,0.3))
+	b.add_theme_constant_override("outline_size", 6)
+
+func _button(label_text: String, button_size: Vector2) -> Button:
+	var b := super._button(label_text, button_size)
+	var warna := Color(1.0,0.6,0.18)
+	if label_text in ["TAS","JURUS","TUTUP"]:
+		warna = Color(0.25,0.58,0.95)
+	for state in ["normal","hover"]:
+		b.add_theme_stylebox_override(state, _bulat(warna, 22, 4))
+	b.add_theme_stylebox_override("pressed", _bulat(warna.lightened(0.25), 22, 4))
+	b.add_theme_color_override("font_color", Color.WHITE)
+	b.add_theme_color_override("font_outline_color", Color(0.2,0.12,0.25))
+	b.add_theme_constant_override("outline_size", 6)
+	return b
+
+func _bentuk(b: CanvasItem, u: float, titik: Array, warna: Color) -> void:
+	var p := PackedVector2Array()
+	for t in titik:
+		p.append(t * u)
+	b.draw_colored_polygon(p, warna)
+	p.append(p[0])
+	b.draw_polyline(p, Color(0.15,0.1,0.3,0.85), 2.5*u, true)
+
+func _ikon(b: Button, jenis: String) -> void:
+	var u := b.size.x / 100.0
+	# Kilap di bagian atas tombol.
+	b.draw_set_transform(Vector2(50,25)*u, 0.0, Vector2(1.0,0.45))
+	b.draw_circle(Vector2.ZERO, 28*u, Color(1,1,1,0.25), true, -1.0, true)
+	b.draw_set_transform(Vector2.ZERO)
+	var putih := Color(1,1,1)
+	match jenis:
+		"pedang":
+			_bentuk(b,u,[Vector2(75,20),Vector2(73,36),Vector2(47,62),Vector2(38,53),Vector2(59,27)],putih)
+			_bentuk(b,u,[Vector2(30,48),Vector2(36,43),Vector2(57,64),Vector2(52,70)],Color(1.0,0.85,0.3))
+			_bentuk(b,u,[Vector2(35,59),Vector2(41,65),Vector2(30,76),Vector2(24,70)],Color(0.65,0.4,0.2))
+		"lompat":
+			_bentuk(b,u,[Vector2(50,20),Vector2(74,46),Vector2(61,46),Vector2(61,64),Vector2(39,64),Vector2(39,46),Vector2(26,46)],putih)
+			_bentuk(b,u,[Vector2(30,71),Vector2(70,71),Vector2(70,79),Vector2(30,79)],putih)
+		"lari":
+			# Sepatu dengan garis angin.
+			_bentuk(b,u,[Vector2(40,30),Vector2(57,30),Vector2(60,47),Vector2(76,55),Vector2(80,66),Vector2(77,72),Vector2(38,72),Vector2(36,56)],putih)
+			for y in [40.0,52.0,64.0]:
+				b.draw_line(Vector2(18,y)*u, Vector2(31,y)*u, putih, 5*u, true)
+
+func _draw_joystick() -> void:
+	if bag_open or profile_open:
+		return
+	var pusat := Vector2(130, ui.size.y - 130)
+	if joy_touch != -1:
+		pusat = joy_center
+	ui.draw_circle(pusat, 82, Color(1,1,1,0.18), true, -1.0, true)
+	ui.draw_circle(pusat, 82, Color(1,1,1,0.85), false, 5.0, true)
+	var tombol := pusat + joystick * 75
+	ui.draw_circle(tombol + Vector2(0,4), 38, Color(0.05,0.1,0.25,0.3), true, -1.0, true)
+	ui.draw_circle(tombol, 36, Color(1,1,1), true, -1.0, true)
+	ui.draw_circle(tombol, 27, Color(0.3,0.68,1.0), true, -1.0, true)
+
+# Satu tombol Lari: tekan untuk lari, tekan lagi untuk jalan biasa.
+func _set_run() -> void:
+	running = not running
+	_update_mode_buttons()
+
+func _update_mode_buttons() -> void:
+	if run_button != null:
+		run_button.modulate = Color(1.25,1.25,0.6) if running else Color.WHITE
+
+func _layout_ui() -> void:
+	super._layout_ui()
+	if skill_button == null:
+		return
+	var s := get_viewport().get_visible_rect().size
+	var pusat := s - Vector2(102,102)
+	attack_button.position = pusat - attack_button.size * 0.5
+	jump_button.position = pusat + Vector2(-166,18) - jump_button.size * 0.5
+	run_button.position = pusat + Vector2(-286,22) - run_button.size * 0.5
+	var lengkung := [Vector2(-150,-92),Vector2(-62,-162),Vector2(38,-184)]
+	for i in range(power_buttons.size()):
+		power_buttons[i].position = pusat + lengkung[i] - power_buttons[i].size * 0.5
+	walk_button.position = Vector2(-600,-600)
+	if tas != null:
+		tas.scale = Vector2.ONE * minf(1.0, minf((s.x-20) / tas.size.x, (s.y-20) / tas.size.y))
+		tas.position = (s - tas.size * tas.scale) * 0.5
+
+# ==========================================================
+# Senjata, perlengkapan, dan menu Tas
+# ==========================================================
+const SIMPAN_ALAT = "user://perlengkapan.cfg"
+const BAGIAN = ["Senjata","Perisai","Helm","Baju","Sarung Tangan","Celana","Sepatu"]
+const WARNA_KULIT = Color(0.78,0.5,0.28)
+const WARNA_BESI = Color(0.8,0.88,1.0)
+# bagian, serang (tambahan damage), tahan (pengurang luka), info, tempat
+const DAFTAR = {
+	"Pisau": {"bagian":0, "serang":5, "tahan":0, "info":"Pisau kecil yang ringan.", "tempat":"Desa nelayan"},
+	"Kapak": {"bagian":0, "serang":12, "tahan":0, "info":"Kapak penebang kayu. Pukulannya kuat.", "tempat":"Ladang"},
+	"Busur Silang": {"bagian":0, "serang":10, "tahan":0, "info":"Menembak monster dari jauh.", "tempat":"Dermaga"},
+	"Kapak Besar": {"bagian":0, "serang":18, "tahan":0, "info":"Senjata terkuat di pulau ini.", "tempat":"Puncak gunung"},
+	"Pedang Besi": {"bagian":0, "serang":8, "tahan":0, "info":"Pedang besi yang seimbang.", "tempat":"Timur ladang"},
+	"Tongkat Sihir": {"bagian":0, "serang":10, "tahan":0, "info":"Tongkat peninggalan penyihir pelaut.", "tempat":"Rumah Penyihir"},
+	"Perisai": {"bagian":1, "serang":0, "tahan":4, "info":"Perisai bundar penahan pukulan.", "tempat":"Pasar"},
+	"Helm Ksatria": {"bagian":2, "serang":0, "tahan":1, "info":"Helm bawaanmu sejak awal berlayar.", "tempat":"Bawaan"},
+	"Helm Besi": {"bagian":2, "serang":0, "tahan":4, "info":"Helm ksatria yang kokoh.", "tempat":"Pantai timur"},
+	"Helm Kulit": {"bagian":2, "serang":0, "tahan":2, "info":"Helm kulit yang nyaman.", "tempat":"Peti pelabuhan"},
+	"Jubah Pelindung": {"bagian":3, "serang":0, "tahan":5, "info":"Jubah penahan serangan monster.", "tempat":"Rumah Penyihir"},
+	"Sarung Kulit": {"bagian":4, "serang":0, "tahan":1, "info":"Melindungi tangan.", "tempat":"Peti gunung"},
+	"Celana Kulit": {"bagian":5, "serang":0, "tahan":2, "info":"Celana tebal untuk berpetualang.", "tempat":"Peti gunung"},
+	"Sepatu Besi": {"bagian":6, "serang":0, "tahan":2, "info":"Sepatu berlapis besi.", "tempat":"Desa nelayan"},
+	"Sepatu Kulit": {"bagian":6, "serang":0, "tahan":1, "info":"Sepatu jalan yang empuk.", "tempat":"Peti pelabuhan"}
+}
+# Barang yang tergeletak di pulau (diambil dengan berjalan mendekat).
+const SEBARAN = {
+	"Pisau": Vector2(-11,44), "Kapak": Vector2(60,27), "Busur Silang": Vector2(5,156),
+	"Kapak Besar": Vector2(8,-69), "Perisai": Vector2(42,62), "Helm Besi": Vector2(98,92),
+	"Sepatu Besi": Vector2(-28,78)
+}
+
+var kenakan := ["","","","","","",""]
+var benda_peta := {}
+var mesh_senjata := {}
+var hp_sebelum := 100
+var putaran := 0.0
+var daftar_tas: GridContainer
+var tombol_pakai: Button
+var judul_info: Label
+var total_info: Label
+var tombol_bagian: Array[Button] = []
+
+func _siapkan_perlengkapan() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SIMPAN_ALAT) == OK:
+		kenakan = cfg.get_value("alat","kenakan",kenakan)
+	else:
+		kenakan[2] = "Helm Ksatria"
+	if not "Helm Ksatria" in owned:
+		owned.append("Helm Ksatria")
+	_ambil_mesh(MODEL_WARGA[0], ["1H_Axe","2H_Axe","Barbarian_Round_Shield"])
+	_ambil_mesh(MODEL_WARGA[1], ["Knife","1H_Crossbow"])
+	for nama in SEBARAN:
+		var p: Vector2 = SEBARAN[nama]
+		var n := Node3D.new()
+		n.position = Vector3(p.x, maxf(_ground_height(p.x,p.y), GROUND_Y), p.y)
+		add_child(n)
+		var rupa := _rupa(nama)
+		rupa.position.y = 1.0
+		rupa.scale = Vector3.ONE * 1.2
+		n.add_child(rupa)
+		var cincin := TorusMesh.new()
+		cincin.inner_radius = 0.55
+		cincin.outer_radius = 0.72
+		var m := _mat(Color(1.0,0.85,0.25))
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cincin.material = m
+		var lingkar := MeshInstance3D.new()
+		lingkar.mesh = cincin
+		lingkar.position.y = 0.12
+		n.add_child(lingkar)
+		var label := Label3D.new()
+		label.text = nama
+		label.position.y = 2.0
+		label.font_size = 40
+		label.outline_size = 12
+		label.pixel_size = 0.008
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.visibility_range_end = 22.0
+		n.add_child(label)
+		n.visible = not nama in owned
+		benda_peta[nama] = n
+	# Preview karakter di menu Tas.
+	_update_bag()
+	_pasang_perlengkapan()
+
+func _ambil_mesh(file: String, daftar: Array) -> void:
+	if not ResourceLoader.exists(file):
+		return
+	var model: Node3D = load(file).instantiate()
+	for nama in daftar:
+		# Simpul bernama itu adalah pegangan tulang; mesh-nya ada di anaknya.
+		var n: Node = model.find_child(nama, true, false)
+		if n != null and not n is MeshInstance3D and n.get_child_count() > 0:
+			n = n.get_child(0)
+		if n is MeshInstance3D:
+			mesh_senjata[nama] = [n.mesh, n.transform]
+	model.free()
+
+func _bagian_model(induk: Node3D, mesh: Mesh, pos: Vector3, warna: Color) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.material_override = _mat(warna)
+	induk.add_child(mi)
+
+func _kotak(ukuran: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = ukuran
+	return m
+
+# Bentuk barang. Titik (0,0,0) adalah gagang / tengah barang.
+func _rupa(nama: String) -> Node3D:
+	var n := Node3D.new()
+	var dari := {"Pisau":"Knife", "Kapak":"1H_Axe", "Kapak Besar":"2H_Axe", "Busur Silang":"1H_Crossbow", "Perisai":"Barbarian_Round_Shield"}
+	if dari.has(nama) and mesh_senjata.has(dari[nama]):
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh_senjata[dari[nama]][0]
+		mi.transform = mesh_senjata[dari[nama]][1]
+		n.add_child(mi)
+	elif nama == "Pedang Besi":
+		_bagian_model(n, _kotak(Vector3(0.14,0.85,0.05)), Vector3(0,0.55,0), Color(0.85,0.9,1.0))
+		_bagian_model(n, _kotak(Vector3(0.4,0.08,0.1)), Vector3(0,0.12,0), Color(1.0,0.8,0.25))
+		_bagian_model(n, _kotak(Vector3(0.08,0.26,0.08)), Vector3(0,-0.04,0), Color(0.45,0.25,0.12))
+	elif nama == "Tongkat Sihir":
+		_bagian_model(n, _kotak(Vector3(0.09,1.3,0.09)), Vector3(0,0.35,0), Color(0.45,0.25,0.12))
+		_bagian_model(n, _bola(0.17), Vector3(0,1.1,0), Color(0.35,0.85,1.0))
+	elif nama.begins_with("Helm"):
+		_bagian_model(n, _bola(0.32), Vector3.ZERO, WARNA_BESI if nama == "Helm Besi" else WARNA_KULIT)
+		_bagian_model(n, _kotak(Vector3(0.1,0.26,0.6)), Vector3(0,0.28,0), Color(0.85,0.25,0.2))
+	else:
+		for x in [-0.17,0.17]:
+			_bagian_model(n, _kotak(Vector3(0.24,0.2,0.42)), Vector3(x,0,0), Color(0.6,0.65,0.75))
+	return n
+
+# ---------- Terlihat di karakter ----------
+func _pasang_perlengkapan() -> void:
+	var model: Array[Node] = [player.get_child(1)]
+	for c in profile_panel.get_children():
+		if c is SubViewport:
+			model.append(c.get_child(0))
+	for m in model:
+		_kenakan_di(m)
+
+func _tulang(skel: Skeleton3D, nama: String) -> BoneAttachment3D:
+	if skel.find_bone(nama) < 0:
+		return null
+	var a := BoneAttachment3D.new()
+	a.bone_name = nama
+	a.add_to_group("alat")
+	skel.add_child(a)
+	return a
+
+func _warnai(model: Node, nama: String, warna: Variant) -> void:
+	var mi := model.find_child(nama, true, false) as MeshInstance3D
+	if mi == null:
+		return
+	mi.set_surface_override_material(0, null)
+	if warna != null:
+		var m := mi.get_active_material(0).duplicate() as BaseMaterial3D
+		m.albedo_color = warna
+		mi.set_surface_override_material(0, m)
+
+func _kenakan_di(model: Node) -> void:
+	var skel := model.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel == null:
+		return
+	for c in skel.get_children():
+		if c.is_in_group("alat"):
+			c.free()
+	var helm: String = kenakan[2]
+	for nama in ["Knight_Helmet","Knight_HelmetVisor"]:
+		var bagian := model.find_child(nama, true, false) as Node3D
+		if bagian != null:
+			bagian.visible = helm == "Helm Besi" or (helm != "" and nama == "Knight_Helmet")
+	_warnai(model, "Knight_Helmet", WARNA_KULIT if helm == "Helm Kulit" else null)
+	var jubah := model.find_child("Knight_Cape", true, false) as Node3D
+	if jubah != null:
+		jubah.visible = kenakan[3] != ""
+	for nama in ["Knight_Body","Knight_ArmLeft","Knight_ArmRight"]:
+		_warnai(model, nama, Color(1.0,0.55,0.6) if kenakan[3] != "" else null)
+	for nama in ["Knight_LegLeft","Knight_LegRight"]:
+		_warnai(model, nama, WARNA_KULIT if kenakan[5] != "" else null)
+	for pasangan in [[0,"handslot.r"],[1,"handslot.l"]]:
+		var barang: String = kenakan[pasangan[0]]
+		if barang == "":
+			continue
+		var a := _tulang(skel, pasangan[1])
+		if a != null:
+			a.add_child(_rupa(barang))
+	if kenakan[4] != "":
+		for nama in ["hand.l","hand.r"]:
+			var a := _tulang(skel, nama)
+			if a != null:
+				_bagian_model(a, _bola(0.13), Vector3(0,0.05,0), Color(0.55,0.32,0.15))
+	if kenakan[6] != "":
+		var warna := Color(0.6,0.65,0.75) if kenakan[6] == "Sepatu Besi" else Color(0.55,0.32,0.15)
+		for nama in ["foot.l","foot.r"]:
+			var a := _tulang(skel, nama)
+			if a != null:
+				_bagian_model(a, _bola(0.16), Vector3(0,0.05,0), warna)
+
+# ---------- Pengaruh ke pertarungan ----------
+func _bonus_senjata() -> int:
+	return DAFTAR[kenakan[0]].serang if DAFTAR.has(kenakan[0]) else 0
+
+func _pertahanan() -> int:
+	var total := 0
+	for barang in kenakan:
+		if DAFTAR.has(barang):
+			total += DAFTAR[barang].tahan
+	return total
+
+func _pakai_pertahanan() -> void:
+	var luka := hp_sebelum - hp
+	if luka <= 0:
+		return
+	if "Jubah Pelindung" in owned:
+		luka += 5 # Kembalikan potongan lama, dihitung ulang di bawah.
+	hp = maxi(1, hp_sebelum - maxi(3, luka - _pertahanan()))
+
+# Busur silang menyerang monster terdekat dari jauh.
+func _attack() -> void:
+	if kenakan[0] != "Busur Silang":
+		super._attack()
+		return
+	if not on_island or bag_open or profile_open or cast_time > 0.0:
+		return
+	cast_kind = "tembak"
+	cast_time = 0.35
+	var sasaran := -1
+	var dekat := 11.0
+	for i in range(monsters.size()):
+		var d := _distance(player.position, monsters[i].node.position)
+		if monsters[i].wait <= 0.0 and d < dekat:
+			dekat = d
+			sasaran = i
+	if sasaran < 0:
+		return
+	var tujuan: Vector3 = monsters[sasaran].node.position
+	_face(player.get_child(1), tujuan - player.position, 1.0)
+	var panah := _efek(_kotak(Vector3(0.08,0.08,0.6)), player.position + Vector3.UP * 0.3, Color(1.0,0.95,0.6))
+	panah.look_at(tujuan + Vector3.UP * 0.3, Vector3.UP)
+	var t := create_tween()
+	t.tween_property(panah, "position", tujuan + Vector3.UP * 0.3, 0.18)
+	t.tween_callback(panah.queue_free)
+	_hit(monsters[sasaran], 20)
+
+func _interactions() -> void:
+	super._interactions()
+	walk_button.visible = false
+	if not on_island or bag_open:
+		return
+	for nama in benda_peta:
+		var n: Node3D = benda_peta[nama]
+		if n.visible and player.position.distance_to(n.position + Vector3.UP * 0.9) < 1.7:
+			_dapat(nama)
+
+func _dapat(nama: String) -> void:
+	benda_peta[nama].visible = false
+	if not nama in owned:
+		owned.append(nama)
+	var cfg := ConfigFile.new()
+	cfg.set_value("tas","barang",owned)
+	cfg.save(ITEMS_SAVE)
+	_burst(benda_peta[nama].position + Vector3.UP, Color(1.0,0.85,0.3))
+	_status("Dapat %s! Buka TAS untuk memakainya." % nama)
+	_update_bag()
+
+# ---------- Menu Tas ----------
+func _tombol_tas(induk: Node, pos: Vector2, ukuran: Vector2, warna: Color, aksi: Callable) -> Button:
+	var b := Button.new()
+	b.position = pos
+	b.size = ukuran
+	b.custom_minimum_size = ukuran
+	b.clip_text = true
+	for state in ["normal","hover"]:
+		b.add_theme_stylebox_override(state, _bulat(warna, 18, 3))
+	b.add_theme_stylebox_override("pressed", _bulat(warna.lightened(0.2), 18, 3))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_color_override("font_color", Color.WHITE)
+	b.add_theme_color_override("font_outline_color", Color(0.12,0.1,0.25))
+	b.add_theme_constant_override("outline_size", 5)
+	b.pressed.connect(aksi)
+	induk.add_child(b)
+	return b
+
+func _teks(pos: Vector2, ukuran: Vector2, besar: int, warna: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = ukuran
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", besar)
+	l.add_theme_color_override("font_color", warna)
+	tas.add_child(l)
+	return l
+
+func _buat_tas() -> void:
+	tas = Panel.new()
+	tas.size = Vector2(940,560)
+	tas.visible = false
+	var latar := _bulat(Color(0.98,0.94,0.84), 30, 6)
+	latar.border_color = Color(0.95,0.6,0.2)
+	tas.add_theme_stylebox_override("panel", latar)
+	ui.add_child(tas)
+	var gelap := Color(0.25,0.15,0.1)
+	_teks(Vector2(28,14), Vector2(300,40), 30, gelap).text = "TAS"
+	var alas := Panel.new()
+	alas.position = Vector2(138,66)
+	alas.size = Vector2(210,330)
+	alas.add_theme_stylebox_override("panel", _bulat(Color(0.55,0.78,0.95), 24, 4))
+	tas.add_child(alas)
+	var foto := _portrait()
+	foto.position = Vector2(138,70)
+	foto.size = Vector2(210,320)
+	tas.add_child(foto)
+	var view := profile_panel.get_child(profile_panel.get_child_count()-1)
+	for c in view.get_children():
+		if c is Camera3D:
+			c.position = Vector3(0,0.2,3.7)
+	var letak := [Vector2(22,66),Vector2(362,66),Vector2(22,152),Vector2(362,152),Vector2(22,238),Vector2(362,238),Vector2(22,324)]
+	for i in range(BAGIAN.size()):
+		var b := _tombol_tas(tas, letak[i], Vector2(104,74), Color(0.55,0.45,0.4), _pilih_bagian.bind(i))
+		b.add_theme_font_size_override("font_size", 12)
+		b.clip_text = false
+		b.draw.connect(_ikon_barang.bind(b, i))
+		tombol_bagian.append(b)
+	total_info = _teks(Vector2(22,410), Vector2(440,30), 18, gelap)
+	var gulir := ScrollContainer.new()
+	gulir.position = Vector2(484,66)
+	gulir.size = Vector2(434,330)
+	gulir.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tas.add_child(gulir)
+	daftar_tas = GridContainer.new()
+	daftar_tas.columns = 3
+	daftar_tas.add_theme_constant_override("h_separation", 10)
+	daftar_tas.add_theme_constant_override("v_separation", 12)
+	gulir.add_child(daftar_tas)
+	rak = daftar_tas
+	judul_info = _teks(Vector2(28,446), Vector2(560,30), 22, gelap)
+	info_tas = _teks(Vector2(28,480), Vector2(600,70), 16, gelap)
+	tombol_pakai = _tombol_tas(tas, Vector2(650,466), Vector2(130,64), Color(0.3,0.75,0.35), _aksi_pakai)
+	tombol_pakai.add_theme_font_size_override("font_size", 22)
+	var tutup := _tombol_tas(tas, Vector2(792,466), Vector2(124,64), Color(0.9,0.35,0.3), _toggle_bag)
+	tutup.text = "TUTUP"
+	buang = _tombol_tas(tas, Vector2(650,410), Vector2(130,44), Color(0.6,0.45,0.35), _buang_kertas)
+	buang.text = "BUANG"
+	buang.visible = false
+	tombol_pakai.visible = false
+	info_tas.text = "Ketuk barang untuk membaca informasinya."
+
+func _ikon_barang(b: Button, i: int) -> void:
+	var warna := Color(1.0,0.82,0.35) if kenakan[i] != "" else Color(1,1,1,0.55)
+	b.draw_set_transform(Vector2(b.size.x*0.5-24, 4))
+	match i:
+		0:
+			_bentuk(b,0.5,[Vector2(80,8),Vector2(76,26),Vector2(36,66),Vector2(26,56),Vector2(62,18)],warna)
+			_bentuk(b,0.5,[Vector2(20,48),Vector2(48,76),Vector2(42,82),Vector2(14,54)],warna)
+		1:
+			_bentuk(b,0.5,[Vector2(20,12),Vector2(76,12),Vector2(72,56),Vector2(48,80),Vector2(24,56)],warna)
+		_:
+			var titik: Array = []
+			for p in BENTUK[i-2]:
+				titik.append(Vector2(p[0],p[1]) * 8.0 + Vector2(8,4))
+			_bentuk(b,0.5,titik,warna)
+	b.draw_set_transform(Vector2.ZERO)
+
+func _update_bag() -> void:
+	if tas == null or daftar_tas == null:
+		return
+	for i in range(BAGIAN.size()):
+		tombol_bagian[i].text = "\n\n" + (BAGIAN[i] if kenakan[i] == "" else kenakan[i])
+		tombol_bagian[i].queue_redraw()
+	total_info.text = "Serangan +%d     Pertahanan +%d" % [_bonus_senjata(), _pertahanan()]
+	for c in daftar_tas.get_children():
+		c.queue_free()
+	var daftar: Array = []
+	for barang in owned:
+		daftar.append(barang)
+	for i in range(kertas.size()):
+		daftar.append("Kertas %d" % (i+1))
+	for i in range(5):
+		if eggs_found[i]:
+			daftar.append("Telur " + EGG_NAMES[i])
+	for barang in daftar:
+		var warna := Color(0.75,0.55,0.3)
+		if DAFTAR.has(barang):
+			warna = Color(0.3,0.7,0.4) if barang in kenakan else Color(0.3,0.56,0.9)
+		elif barang.begins_with("Telur"):
+			warna = Color(0.65,0.45,0.85)
+		var b := _tombol_tas(daftar_tas, Vector2.ZERO, Vector2(134,66), warna, _pilih.bind(barang))
+		b.text = barang
+		b.add_theme_font_size_override("font_size", 14)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS # Supaya daftar bisa digeser.
+
+func _pilih(barang: String) -> void:
+	dipilih = barang
+	judul_info.text = barang
+	info_tas.text = ""
+	tombol_pakai.visible = DAFTAR.has(barang)
+	buang.visible = barang.begins_with("Kertas ") and barang.substr(7).is_valid_int()
+	if DAFTAR.has(barang):
+		var d: Dictionary = DAFTAR[barang]
+		var kuat: String = "Serangan +%d" % d.serang if d.serang > 0 else "Pertahanan +%d" % d.tahan
+		info_tas.text = "%s\n%s  |  %s  |  Ditemukan di: %s" % [d.info, BAGIAN[d.bagian], kuat, d.tempat]
+		tombol_pakai.text = "LEPAS" if barang in kenakan else "PAKAI"
+	elif barang.begins_with("Telur "):
+		info_tas.text = "Telur dari peti. Membuka jurus baru di tombol JURUS."
+	elif buang.visible:
+		info_tas.text = kertas[int(barang.substr(7))-1]
+	for item in ITEMS:
+		if item[0] == barang and not DAFTAR.has(barang):
+			info_tas.text = item[3]
+
+func _pilih_bagian(i: int) -> void:
+	if kenakan[i] != "":
+		_pilih(kenakan[i])
+		return
+	judul_info.text = BAGIAN[i]
+	info_tas.text = "Belum ada yang dipakai. Cari barangnya di pulau, lalu pilih di daftar."
+	tombol_pakai.visible = false
+	buang.visible = false
+
+func _aksi_pakai() -> void:
+	if not DAFTAR.has(dipilih):
+		return
+	var i: int = DAFTAR[dipilih].bagian
+	kenakan[i] = "" if kenakan[i] == dipilih else dipilih
+	var cfg := ConfigFile.new()
+	cfg.set_value("alat","kenakan",kenakan)
+	cfg.save(SIMPAN_ALAT)
+	_pasang_perlengkapan()
+	_pilih(dipilih)
+	_update_bag()
+
+func _buang_kertas() -> void:
+	super._buang_kertas()
+	judul_info.text = ""
+	buang.visible = false
+
+func _process_benda(delta: float) -> void:
+	putaran += delta
+	for nama in benda_peta:
+		var rupa: Node3D = benda_peta[nama].get_child(0)
+		rupa.rotation.y = putaran * 1.8
+		rupa.position.y = 1.0 + sin(putaran * 2.5) * 0.12
