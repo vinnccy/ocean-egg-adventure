@@ -1696,7 +1696,7 @@ func _open_chest() -> void:
                 flame.visible = false
             quest_progress = 0
             _status("Urutan salah! Semua obor padam.")
-   else:
+        else:
             torch_flames[torch].visible = true
             torch_step += 1
             quest_progress = torch_step
